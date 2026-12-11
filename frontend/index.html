@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f2a44">
+<title>EcoRoute · Buca Operasyon Paneli</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap">
+<style>
+:root{
+  --bg:#e6ebf2;--surface:#e9eef5;--ink:#1f2a44;--muted:#7a8599;--line:rgba(160,172,190,.28);
+  --light:#ffffff;--dark:#c3cbd8;
+  --raise:7px 7px 16px var(--dark),-7px -7px 16px var(--light);
+  --raise-sm:4px 4px 9px var(--dark),-4px -4px 9px var(--light);
+  --inset:inset 4px 4px 9px var(--dark),inset -4px -4px 9px var(--light);
+  --inset-sm:inset 2px 2px 5px var(--dark),inset -2px -2px 5px var(--light);
+  --accent:#ff7a1a;--accent-2:#ffa04d;--accent-ink:#d65f00;--accent-rgb:255,122,26;--navy:#1f2a44;--navy-2:#2f3d5e;--navy-rgb:31,42,68;
+  --ok:#22a05b;--warn:#e6b400;--crit:#e0453a;--route:#2f5bd3;
+  --radius:20px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:"Poppins",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;color:inherit}
+input,select{font:inherit;color:inherit}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;background:var(--bg);box-shadow:var(--inset-sm);padding:2px 7px;border-radius:7px}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---------- Giriş ---------- */
+#auth{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:3000;padding:16px}
+#auth.hidden{display:none}
+.auth-card{background:var(--surface);border-radius:28px;width:100%;max-width:410px;padding:32px;box-shadow:14px 14px 32px var(--dark),-14px -14px 32px var(--light)}
+.auth-card h1{font-size:22px;display:flex;align-items:center;gap:12px}
+.auth-card h1 span{width:44px;height:44px;border-radius:14px;background:linear-gradient(145deg,var(--accent-2),var(--accent));color:#fff;display:grid;place-items:center;box-shadow:var(--raise-sm)}
+.auth-card p.sub{color:var(--muted);margin:8px 0 20px}
+.tabs{display:flex;gap:6px;background:var(--bg);padding:6px;border-radius:14px;margin-bottom:18px;box-shadow:var(--inset)}
+.tabs button{flex:1;border:none;background:transparent;padding:9px;border-radius:10px;color:var(--muted);font-weight:600;transition:all .2s}
+.tabs button.on{background:var(--surface);color:var(--accent-ink);box-shadow:var(--raise-sm)}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:13px}
+.field label{font-size:12px;font-weight:600;color:var(--muted);padding-left:4px}
+.field input{border:none;background:var(--bg);border-radius:12px;padding:11px 14px;outline:none;box-shadow:var(--inset);transition:box-shadow .2s}
+.field input:focus{box-shadow:var(--inset),0 0 0 2px rgba(var(--accent-rgb),.45)}
+.btn{border:none;border-radius:14px;padding:11px 16px;font-weight:600;background:linear-gradient(145deg,var(--accent-2),var(--accent));color:#fff;display:inline-flex;align-items:center;gap:8px;justify-content:center;box-shadow:5px 5px 14px rgba(var(--accent-rgb),.38),-5px -5px 12px var(--light);transition:transform .12s,box-shadow .12s}
+.btn:hover{filter:brightness(1.05)}
+.btn:active{transform:translateY(1px);box-shadow:inset 3px 3px 8px rgba(0,0,0,.18)}
+.btn.ghost{background:var(--surface);color:var(--ink);box-shadow:var(--raise-sm)}
+.btn.ghost:active{box-shadow:var(--inset-sm)}
+.btn.danger{background:linear-gradient(145deg,#f0675d,var(--crit));box-shadow:5px 5px 12px rgba(224,69,58,.35),-5px -5px 12px var(--light)}
+.btn.block{width:100%}
+.btn:disabled{opacity:.6;cursor:default}
+.msg{font-size:13px;margin-top:12px;min-height:18px}
+.msg.err{color:var(--crit)}.msg.ok{color:var(--ok)}
+.demo-hint{margin-top:16px;padding:11px 14px;background:var(--bg);border-radius:12px;font-size:12px;color:var(--muted);box-shadow:var(--inset-sm)}
+.demo-hint b{color:var(--accent-ink)}
+
+/* ---------- Yerleşim ---------- */
+#shell{display:flex;height:100vh;padding:14px;gap:14px}
+#shell.hidden{display:none}
+.rail{width:232px;background:var(--surface);border-radius:24px;box-shadow:var(--raise);display:flex;flex-direction:column;padding:18px 14px;gap:8px;flex-shrink:0;z-index:1000;transition:width .25s}
+.rail .brand{display:flex;align-items:center;gap:11px;padding:4px 6px 18px}
+.rail .brand .logo{width:42px;height:42px;border-radius:14px;flex-shrink:0;background:linear-gradient(145deg,var(--accent-2),var(--accent));color:#fff;display:grid;place-items:center;font-size:20px;box-shadow:var(--raise-sm)}
+.rail .brand .brand-name{font-weight:800;font-size:17px;letter-spacing:.2px;line-height:1.1}
+.rail .brand .brand-name small{display:block;font-weight:500;font-size:11.5px;color:var(--muted);margin-top:2px}
+.rail button{position:relative;width:100%;height:46px;border:none;border-radius:14px;background:transparent;color:var(--muted);display:flex;align-items:center;gap:12px;padding:0 14px;font-weight:600;font-size:13.5px;text-align:left;transition:all .2s}
+.rail button svg{width:20px;height:20px;flex-shrink:0}
+.rail button:hover{color:var(--ink)}
+.rail button.on{background:var(--surface);color:var(--accent-ink);box-shadow:var(--raise-sm)}
+.rail button.on::before{content:"";position:absolute;left:0;top:11px;bottom:11px;width:4px;border-radius:0 4px 4px 0;background:linear-gradient(180deg,var(--accent-2),var(--accent))}
+body.rail-collapsed .rail button.on::before{display:none}
+.rail .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rail .tip{position:absolute;left:62px;top:50%;transform:translateY(-50%);background:var(--ink);color:#fff;font-size:12px;padding:5px 9px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s;display:none}
+.rail .spacer{flex:1}
+.rail .side-cta{margin:6px 0}
+.rail .badge-dot{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--crit);color:#fff;font-size:11px;font-weight:700;display:none;align-items:center;justify-content:center;box-shadow:2px 2px 5px rgba(224,69,58,.4)}
+body.rail-collapsed .rail{width:78px}
+body.rail-collapsed .rail .lbl,body.rail-collapsed .rail .side-cta{display:none}
+body.rail-collapsed .rail button{justify-content:center;padding:0}
+body.rail-collapsed .rail .brand{justify-content:center;padding:4px 0 18px}
+body.rail-collapsed .rail .tip{display:block}
+body.rail-collapsed .rail button:hover .tip{opacity:1}
+body.rail-collapsed .rail .badge-dot{position:absolute;top:4px;right:6px;margin:0;min-width:17px;height:17px;font-size:10px}
+body.rail-collapsed #btn-collapse svg{transform:rotate(180deg)}
+main{flex:1;min-width:0;overflow:hidden;position:relative;border-radius:24px}
+.page{position:absolute;inset:0;overflow:auto;padding:12px 16px 24px;display:none}
+.page.on{display:block}
+.page-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.page-head h2{font-size:22px;font-weight:750;color:var(--navy)}
+.page-head p{color:var(--muted);margin-top:4px}
+.user-chip{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px;background:var(--surface);padding:7px 14px 7px 7px;border-radius:999px;box-shadow:var(--raise-sm)}
+.user-chip .avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(145deg,var(--navy-2),var(--navy));color:#fff;font-weight:700;display:grid;place-items:center;font-size:13px}
+.user-chip b{color:var(--ink)}
+.live-pill{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(145deg,#34c472,var(--ok));color:#fff;font-weight:600;font-size:12.5px;padding:8px 14px;border-radius:12px;box-shadow:4px 4px 10px rgba(34,160,91,.3),-4px -4px 10px var(--light)}
+.live-pill i{width:8px;height:8px;border-radius:50%;background:#fff;animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.head-right{display:flex;align-items:center;gap:14px}
+
+/* ---------- Kartlar ---------- */
+.grid{display:grid;gap:20px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(185px,1fr))}
+.card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--raise);padding:20px 22px}
+.card h3{font-size:15px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card h3 small{color:var(--muted);font-weight:500;font-size:12px;background:var(--bg);padding:5px 10px;border-radius:10px;box-shadow:var(--inset-sm)}
+.kpi .label{color:var(--ink);font-size:13px;font-weight:600;display:flex;align-items:center;gap:10px}
+.kpi .label .ico{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--surface);box-shadow:var(--raise-sm);flex-shrink:0}
+.kpi .value{font-size:30px;font-weight:750;margin-top:14px;line-height:1;color:var(--navy)}
+.kpi.hero{background:linear-gradient(145deg,var(--navy-2),var(--navy));color:#fff;box-shadow:8px 8px 18px rgba(var(--navy-rgb),.35),-7px -7px 16px var(--light)}
+.kpi.hero .value{color:#fff}.kpi.hero .foot{color:rgba(255,255,255,.7)}.kpi.hero .label{color:#fff}
+.kpi.hero .label .ico{background:rgba(255,255,255,.12);box-shadow:none}
+.kpi.accent{background:linear-gradient(145deg,var(--accent-2),var(--accent));color:#fff;box-shadow:8px 8px 18px rgba(var(--accent-rgb),.35),-7px -7px 16px var(--light)}
+.kpi.accent .value,.kpi.accent .label{color:#fff}.kpi.accent .foot{color:rgba(255,255,255,.85)}
+.kpi.accent .label .ico{background:rgba(255,255,255,.18);box-shadow:none}
+.kpi .foot{color:var(--muted);font-size:12px;margin-top:8px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex-shrink:0}
+.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.crit{background:var(--crit)}.dot.info{background:var(--route)}
+.two{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);margin-top:20px}
+@media (max-width:1100px){.two{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);text-align:left;font-weight:600;padding:8px 10px}
+td{padding:11px 10px;border-top:1px solid var(--line);vertical-align:middle}
+tbody tr:first-child td{border-top:none}
+td.r,th.r{text-align:right}
+.meter{height:10px;border-radius:6px;background:var(--bg);box-shadow:var(--inset-sm);overflow:hidden;min-width:80px;padding:2px}
+.meter i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent-2),var(--accent))}
+.meter i.warn{background:var(--warn)}.meter i.crit{background:var(--crit)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.pill.ok{background:#dcf3e6;color:#167043}.pill.warn{background:#fbefcf;color:#7a5600}.pill.crit{background:#fde2df;color:#b3261e}.pill.info{background:#dde4f6;color:var(--navy)}.pill.mute{background:var(--bg);color:var(--muted);box-shadow:var(--inset-sm)}
+.queue-item{display:flex;align-items:center;gap:14px;padding:11px 10px;border-radius:14px;margin-bottom:8px}
+.queue-pos{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-weight:800;background:var(--surface);box-shadow:var(--raise-sm);flex-shrink:0}
+.queue-item.urgent .queue-pos{background:linear-gradient(145deg,#f0675d,var(--crit));color:#fff}
+.queue-item.first{box-shadow:var(--inset);border-left:4px solid var(--accent)}
+.queue-item .meta{flex:1;min-width:0}
+.queue-item .meta b{display:block}
+.queue-item .meta span{color:var(--muted);font-size:12.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{color:var(--muted);padding:18px 4px;text-align:center}
+
+/* ---------- Harita ---------- */
+#page-map.on{padding:0 0 4px}
+.map-wrap{position:absolute;inset:0 0 6px;border-radius:24px;overflow:hidden;box-shadow:var(--raise)}
+#map{position:absolute;inset:0;background:var(--bg)}
+.map-panel{position:absolute;z-index:900;background:rgba(233,238,245,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:18px;box-shadow:6px 6px 16px rgba(120,135,160,.35),-4px -4px 12px rgba(255,255,255,.7);padding:14px 16px}
+.map-actions{top:16px;right:16px;display:flex;flex-direction:column;gap:10px;width:296px}
+.map-legend{bottom:24px;right:16px;font-size:12.5px;width:296px}
+.map-legend div{display:flex;align-items:center;gap:8px;margin:4px 0}
+.map-info{bottom:24px;left:16px;width:340px;display:none}
+.map-info.show{display:block}
+.map-info h4{font-size:14px;margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.map-info .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:10px 0}
+.map-info .stats div{background:var(--bg);border-radius:12px;padding:9px;text-align:center;box-shadow:var(--inset-sm)}
+.map-info .stats b{display:block;font-size:18px}
+.map-info .stats span{font-size:11px;color:var(--muted)}
+.progress{height:10px;border-radius:6px;background:var(--bg);box-shadow:var(--inset-sm);overflow:hidden;padding:2px}
+.progress i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--accent-2),var(--accent));width:0}
+.map-info ol{margin:10px 0 0 18px;font-size:12.5px;color:var(--muted)}
+.map-info ol li.done{text-decoration:line-through;opacity:.7}
+.toast{position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:950;background:var(--ink);color:#fff;padding:11px 18px;border-radius:14px;font-weight:600;display:none;max-width:90%;box-shadow:0 10px 30px rgba(43,52,69,.3)}
+.toast.show{display:block}
+
+/* Leaflet ikonları */
+.c-icon{width:30px;height:30px;border-radius:50%;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.3);display:grid;place-items:center}
+.c-icon svg{width:14px;height:14px}
+.c-icon.NORMAL{background:var(--ok)}.c-icon.WARNING{background:var(--warn)}.c-icon.FULL_URGENT{background:var(--crit);animation:blink 1s infinite}
+@keyframes blink{0%,100%{box-shadow:0 0 0 0 rgba(224,69,58,.75),0 3px 8px rgba(0,0,0,.3);transform:scale(1)}50%{box-shadow:0 0 0 13px rgba(224,69,58,0),0 3px 8px rgba(0,0,0,.3);transform:scale(1.15)}}
+.truck-icon{transition:transform .2s}
+.truck-icon .flip{transform:scaleX(-1)}
+.truck-icon .tag{position:absolute;top:-15px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:6px;white-space:nowrap}
+.stop-icon{width:24px;height:24px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.leaflet-popup-content-wrapper{background:var(--surface);border-radius:18px;box-shadow:8px 8px 20px rgba(120,135,160,.4),-6px -6px 14px rgba(255,255,255,.8)}
+.leaflet-popup-tip{background:var(--surface)}
+.leaflet-popup-content{margin:14px 16px;min-width:220px;color:var(--ink)}
+.leaflet-bar{border:none!important;box-shadow:var(--raise-sm)!important;border-radius:12px!important;overflow:hidden}
+.leaflet-bar a{background:var(--surface)!important;color:var(--ink)!important;border-bottom:1px solid var(--line)!important}
+.pop h4{font-size:16px;margin-bottom:2px}
+.pop .st{color:var(--muted);font-size:12.5px;margin-bottom:8px}
+.pop img{width:150px;height:150px;display:block;margin:8px auto;background:#fff;padding:6px;border-radius:12px;box-shadow:var(--inset-sm)}
+.pop a.open{display:block;text-align:center;background:linear-gradient(145deg,#f0675d,var(--crit));color:#fff!important;border-radius:12px;padding:9px;font-weight:700;text-decoration:none;margin-top:8px;box-shadow:4px 4px 10px rgba(224,69,58,.3)}
+
+/* ---------- Maliyet ---------- */
+.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px 16px}
+.inputs .field input{width:100%}
+.bars{display:flex;flex-direction:column;gap:14px;margin-top:4px}
+.bar-row{display:grid;grid-template-columns:120px 1fr 110px;align-items:center;gap:12px;font-size:13px}
+.bar-track{height:24px;background:var(--bg);border-radius:8px;overflow:hidden;box-shadow:var(--inset-sm);padding:3px}
+.bar-fill{height:100%;border-radius:5px;background:linear-gradient(90deg,var(--navy-2),var(--navy))}
+.bar-fill.dyn{background:linear-gradient(90deg,var(--accent-2),var(--accent))}
+.note{color:var(--muted);font-size:12px;margin-top:12px;line-height:1.55}
+
+/* ---------- QR ---------- */
+.qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px}
+.qr-card{background:var(--surface);border-radius:var(--radius);padding:18px;text-align:center;box-shadow:var(--raise);display:flex;flex-direction:column;gap:8px}
+.qr-card .plate{background:#fff;border-radius:16px;padding:10px;box-shadow:var(--inset);margin-bottom:4px}
+.qr-card img{width:100%;max-width:170px;aspect-ratio:1;margin:0 auto;display:block}
+.qr-card b{font-size:17px;letter-spacing:.5px}
+.qr-card span{color:var(--muted);font-size:12.5px;min-height:34px}
+.qr-card .acts{display:flex;gap:8px;margin-top:6px}
+.qr-card .acts a{flex:1;text-decoration:none;font-size:12.5px;padding:9px 6px}
+@media print{body{background:#fff}.rail,.page-head .btn{display:none}#shell{padding:0}.qr-card,.card{box-shadow:none;border:1px solid #ccc}}
+@media (max-width:820px){
+  #shell{padding:8px;gap:8px}
+  .rail{width:70px;padding:14px 8px}
+  .rail .lbl,.rail .side-cta,#btn-collapse{display:none}
+  .rail button{justify-content:center;padding:0}
+  .rail .brand{justify-content:center;padding:4px 0 14px}
+  .rail .badge-dot{position:absolute;top:4px;right:4px;margin:0}
+  .page{padding:8px 6px 20px}
+  .map-actions,.map-legend{width:calc(100% - 32px)}
+  .map-legend{display:none}
+  .map-info{width:calc(100% - 32px)}
+}
+
+/* ---------- Tema seçici ---------- */
+.theme-pop{position:fixed;left:258px;bottom:70px;z-index:2500;width:290px;display:none;background:var(--surface);border-radius:20px;box-shadow:10px 10px 26px var(--dark),-8px -8px 20px var(--light);padding:18px}
+.theme-pop.show{display:block}
+body.rail-collapsed .theme-pop{left:104px}
+.theme-pop h4{font-size:14px;margin-bottom:4px;color:var(--navy)}
+.theme-pop p{font-size:12px;color:var(--muted);margin-bottom:10px}
+.theme-pop .row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.swatch{width:58px;border:none;background:transparent;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:var(--muted);padding:0}
+.swatch i{width:40px;height:40px;border-radius:14px;box-shadow:var(--raise-sm);display:block;transition:transform .15s}
+.swatch:hover i{transform:scale(1.06)}
+.swatch.on i{box-shadow:var(--inset-sm),0 0 0 3px var(--surface),0 0 0 5px var(--ink)}
+.swatch.on{color:var(--ink);font-weight:600}
+@media (max-width:820px){.theme-pop{left:86px;bottom:20px}}
+
+/* ---------- Yetki notları ---------- */
+.settings-note{display:flex;align-items:center;gap:12px;margin:-6px 0 18px;padding:12px 16px;border-radius:14px;background:var(--bg);box-shadow:var(--inset-sm);font-size:13px;color:var(--muted)}
+.settings-note:empty{display:none}
+.settings-note b{color:var(--ink)}
+.settings-note .lock{font-size:18px}
+.field input:disabled{opacity:.75;cursor:not-allowed}
+.btn.sm{padding:7px 11px;font-size:12px;border-radius:10px;white-space:nowrap}
+.staff-actions{display:flex;gap:6px;justify-content:flex-end}
+.truck-sel{border:none;background:var(--bg);box-shadow:var(--inset-sm);border-radius:10px;padding:7px 10px;font-size:12.5px;outline:none}
+
+/* ---------- Sürücü ---------- */
+.task-alert{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:16px;background:linear-gradient(145deg,#f0675d,var(--crit));color:#fff;margin-bottom:14px;box-shadow:6px 6px 14px rgba(224,69,58,.3),-5px -5px 12px var(--light)}
+.task-alert .big{font-size:26px}
+.task-alert b{font-size:18px;display:block}
+.task-alert span{opacity:.9;font-size:13px}
+.task-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+.task-stats div{background:var(--bg);border-radius:12px;padding:10px;text-align:center;box-shadow:var(--inset-sm)}
+.task-stats b{display:block;font-size:20px;color:var(--navy)}
+.task-stats span{font-size:11.5px;color:var(--muted)}
+.stop-list{list-style:none;margin:12px 0}
+.stop-list li{display:flex;align-items:center;gap:10px;padding:8px 4px;font-size:13.5px}
+.stop-list li i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;background:var(--surface);box-shadow:var(--raise-sm);flex-shrink:0}
+.stop-list li.next i{background:linear-gradient(145deg,var(--accent-2),var(--accent));color:#fff}
+.stop-list li.done{opacity:.55;text-decoration:line-through}
+.task-btns{display:flex;gap:10px;flex-wrap:wrap}
+.task-btns .btn{flex:1;min-width:180px;text-decoration:none}
+.note-item{display:flex;gap:12px;align-items:flex-start;padding:10px 6px;border-top:1px solid var(--line)}
+.note-item:first-child{border-top:none}
+.note-item .ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--surface);box-shadow:var(--raise-sm);flex-shrink:0}
+.note-item .meta{flex:1;min-width:0}
+.note-item .meta span{display:block;color:var(--muted);font-size:12.5px}
+.truck-big{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.truck-big .plate{font-size:22px;font-weight:800;color:var(--navy)}
+@media (max-width:820px){#page-driver .user-chip{display:none}#page-driver .head-right{width:100%}#btn-notify{width:100%}}
+
+/* ---------- Filo yönetimi ---------- */
+.scroll-table{max-height:430px;overflow:auto;margin:0 -6px;padding:0 6px}
+.scroll-table thead th{position:sticky;top:0;background:var(--surface);z-index:1}
+.add-row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px}
+.add-row .field{margin:0;min-width:180px}
+.row-input{border:none;background:var(--bg);box-shadow:var(--inset-sm);border-radius:9px;padding:6px 9px;width:120px;font-size:13px;outline:none}
+.new-staff{border-left:5px solid var(--accent)}
+.new-staff .ns-item{display:flex;align-items:center;gap:12px;padding:9px 4px;border-top:1px solid var(--line);flex-wrap:wrap}
+.new-staff .ns-item:first-of-type{border-top:none}
+.new-staff .ns-item .meta{flex:1;min-width:180px}
+.new-staff .ns-item .meta span{display:block;color:var(--muted);font-size:12.5px}
+.add-cont{top:16px;left:16px;width:300px;display:none}
+.add-cont.show{display:block!important}
+.add-cont h4{font-size:15px;color:var(--navy)}
+.depot-badge{position:absolute;top:-8px;right:-10px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--ok);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;border:2px solid #fff}
+#map.picking{cursor:crosshair}
+.pop .del{display:block;width:100%;margin-top:6px;border:none;background:var(--bg);box-shadow:var(--raise-sm);border-radius:10px;padding:7px;font-weight:600;color:var(--crit)}
+</style>
+</head>
+<body>
+
+<!-- ================= PERSONEL GİRİŞİ ================= -->
+<section id="auth">
+  <div class="auth-card">
+    <h1><span>♻</span>EcoRoute · Buca</h1>
+    <p class="sub">İzmir Büyükşehir Belediyesi — Personel Girişi</p>
+    <div class="tabs">
+      <button id="tab-login" class="on" type="button">Giriş</button>
+      <button id="tab-register" type="button">Personel Kaydı</button>
+    </div>
+    <form id="form-login" autocomplete="on">
+      <div class="field"><label for="l-email">Kurumsal e-posta</label><input id="l-email" type="email" required value="admin@buca.bel.tr"></div>
+      <div class="field"><label for="l-pass">Şifre</label><input id="l-pass" type="password" required value="Buca2026!"></div>
+      <button class="btn block" type="submit">Panele Giriş Yap</button>
+      <div class="demo-hint">Demo hesabı: <b>admin@buca.bel.tr</b> / <b>Buca2026!</b></div>
+    </form>
+    <form id="form-register" style="display:none">
+      <div class="field"><label for="r-name">Ad Soyad</label><input id="r-name" required minlength="3"></div>
+      <div class="field"><label for="r-email">Kurumsal e-posta (@buca.bel.tr / @izmir.bel.tr)</label><input id="r-email" type="email" required></div>
+      <div class="field"><label for="r-dept">Birim</label><input id="r-dept" value="Temizlik İşleri Dairesi"></div>
+      <div class="field"><label for="r-pass">Şifre (en az 8 karakter)</label><input id="r-pass" type="password" required minlength="8" maxlength="72"></div>
+      <div class="field"><label for="r-code">Personel kayıt kodu (tanımlıysa)</label><input id="r-code"></div>
+      <button class="btn block" type="submit">Kayıt Ol</button>
+      <div class="demo-hint">Yeni hesaplar <b>Personel (Sürücü)</b> olarak açılır: kendi kamyonunun görevlerini ve yol tarifini görür, hiçbir ayarı değiştiremez. Kamyonu ve yetkiyi yönetici atar.</div>
+    </form>
+    <div class="msg" id="auth-msg" role="status"></div>
+  </div>
+</section>
+
+<!-- ================= TEMA SEÇİCİ ================= -->
+<div class="theme-pop" id="theme-pop" role="dialog" aria-label="Tema rengi">
+  <h4>Vurgu rengi</h4><p>Butonlar, seçili menü, rota ve önemli kartlar</p>
+  <div class="row" id="sw-accent"></div>
+  <h4>Ana koyu renk</h4><p>Başlıklar, koyu kartlar, kullanıcı rozeti</p>
+  <div class="row" id="sw-base"></div>
+  <p style="margin:0">Seçim bu tarayıcıda hatırlanır.</p>
+</div>
+
+<!-- ================= UYGULAMA ================= -->
+<div id="shell" class="hidden">
+  <nav class="rail" aria-label="Ana menü">
+    <div class="brand" title="EcoRoute"><span class="logo">♻</span><span class="brand-name lbl">EcoRoute<small>Buca Belediyesi</small></span></div>
+    <button data-page="driver" data-role="driver" aria-label="Görevim">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17h4V5H2v12h3"/><path d="M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+      <span class="lbl">Görevim</span><span class="badge-dot" id="rail-task"></span><span class="tip">Görevim</span>
+    </button>
+    <button data-page="overview" data-role="admin" class="on" aria-label="Operasyon Özeti">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+      <span class="lbl">Özet &amp; Kuyruk</span><span class="badge-dot" id="rail-urgent"></span><span class="tip">Operasyon Özeti & Kuyruk</span>
+    </button>
+    <button data-page="map" aria-label="Canlı Harita">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>
+      <span class="lbl">Canlı Harita</span><span class="tip">Canlı Buca Haritası</span>
+    </button>
+    <button data-page="cost" data-role="admin" aria-label="Maliyet ve Tasarruf">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/></svg>
+      <span class="lbl">Maliyet & B2G</span><span class="tip">Maliyet & B2G Modeli</span>
+    </button>
+    <button data-page="fleet" data-role="admin" aria-label="Filo ve Personel">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span class="lbl">Filo &amp; Personel</span><span class="badge-dot" id="rail-staff"></span><span class="tip">Filo &amp; Personel</span>
+    </button>
+    <button data-page="qr" data-role="admin" aria-label="QR Kodları">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>
+      <span class="lbl">QR Kodları</span><span class="tip">QR Kodları</span>
+    </button>
+    <div class="spacer"></div>
+    <button class="btn danger side-cta" id="side-simulate" data-role="admin" type="button" style="height:auto;padding:12px;justify-content:center;color:#fff">⚠ QR DOLU Simüle Et</button>
+    <button id="btn-theme" aria-label="Tema rengi">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A5.6 5.6 0 0 0 22 9.8C22 5.5 17.5 2 12 2z"/></svg>
+      <span class="lbl">Tema Rengi</span><span class="tip">Tema Rengi</span>
+    </button>
+    <button id="btn-collapse" aria-label="Menüyü daralt">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      <span class="lbl">Menüyü Daralt</span><span class="tip">Menüyü Genişlet</span>
+    </button>
+    <button id="logout" aria-label="Çıkış">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+      <span class="lbl">Çıkış Yap</span><span class="tip">Çıkış Yap</span>
+    </button>
+  </nav>
+
+  <main>
+    <div class="toast" id="toast" role="status"></div>
+    <!-- SÜRÜCÜ (PERSONEL) SAYFASI -->
+    <section class="page" id="page-driver">
+      <div class="page-head">
+        <div><h2>Görevim</h2><p>Kamyonunuza atanan toplama görevleri · en kısa yol tarifi</p></div>
+        <div class="head-right">
+          <button class="btn ghost" id="btn-notify" type="button">🔔 Bildirimleri aç</button>
+          <div class="user-chip"><span class="avatar" id="drv-avatar">—</span><div><b id="drv-name">—</b><div style="font-size:11.5px" id="drv-truck-lbl">Personel (Sürücü)</div></div></div>
+        </div>
+      </div>
+      <div class="grid two" style="margin-top:0">
+        <div class="card" id="drv-task"></div>
+        <div class="card" id="drv-truck"></div>
+      </div>
+      <div class="card" style="margin-top:20px">
+        <h3>Bildirimler <small>kamyonunuza gelen ihbarlar</small></h3>
+        <div id="drv-notes"></div>
+      </div>
+    </section>
+
+    <!-- SAYFA 1 -->
+    <section class="page" id="page-overview">
+      <div class="page-head">
+        <div><h2>Operasyon Özeti</h2><p>Buca pilot bölgesi · canlı filo ve acil toplama kuyruğu</p></div>
+        <div class="head-right">
+          <span class="live-pill"><i></i>Canlı izleme</span>
+          <div class="user-chip"><span class="avatar" id="me-avatar">BB</span><div><b id="me-name">—</b><div style="font-size:11.5px" id="me-role">Personel oturumu</div></div></div>
+        </div>
+      </div>
+      <div class="card new-staff" id="ov-new-staff" style="display:none;margin-bottom:20px"></div>
+      <div class="grid kpis">
+        <div class="card kpi hero"><div class="label"><span class="ico"><span class="dot ok"></span></span>Boş / Müsait kamyon</div><div class="value num" id="k-avail">–</div><div class="foot">Boşaltma tesisinde bekliyor</div></div>
+        <div class="card kpi"><div class="label"><span class="ico"><span class="dot info"></span></span>Görevde kamyon</div><div class="value num" id="k-route">–</div><div class="foot" id="k-route-foot">Aktif rota</div></div>
+        <div class="card kpi accent"><div class="label"><span class="ico"><span class="dot crit"></span></span>QR acil ihbar</div><div class="value num" id="k-urgent">–</div><div class="foot">Kuyrukta 1. sıraya alınanlar</div></div>
+        <div class="card kpi"><div class="label"><span class="ico"><span class="dot warn"></span></span>%75 üstü konteyner</div><div class="value num" id="k-warn">–</div><div class="foot" id="k-total">–</div></div>
+        <div class="card kpi"><div class="label"><span class="ico">🚛</span>Filo ort. doluluk</div><div class="value num" id="k-load">–</div><div class="foot" id="k-done">–</div></div>
+      </div>
+      <div class="grid two">
+        <div class="card">
+          <h3>Filo Durumu <small id="db-backend"></small></h3>
+          <div class="scroll-table"><table><thead><tr><th>Kamyon</th><th>Sürücü</th><th>Durum</th><th>Doluluk</th><th class="r">%</th></tr></thead><tbody id="fleet-body"></tbody></table></div>
+        </div>
+        <div class="card">
+          <h3>Toplama Kuyruğu <small>QR ihbarı → otomatik 1. sıra</small></h3>
+          <div id="queue-list"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3>Son Dispatch Kayıtları</h3>
+        <table><thead><tr><th>#</th><th>Kamyon</th><th>1. Sıra</th><th>Tetik</th><th>Durum</th><th class="r">Mesafe</th><th class="r">Süre</th><th>Rota</th></tr></thead><tbody id="log-body"></tbody></table>
+      </div>
+    </section>
+
+    <!-- SAYFA 2 -->
+    <section class="page" id="page-map">
+     <div class="map-wrap">
+      <div id="map"></div>
+      <div class="map-panel map-actions" data-role="admin">
+        <button class="btn danger" id="btn-simulate" data-role="admin">⚠ Simüle Et: Rastgele QR DOLU İhbarı Gönder</button>
+        <button class="btn ghost" id="btn-add-cont" type="button">＋ Konteyner ekle</button>
+        <button class="btn ghost" id="btn-reset" data-role="admin">↺ Demoyu Sıfırla</button>
+      </div>
+      <div class="map-panel map-info" id="map-info"></div>
+      <div class="map-panel add-cont" id="add-cont" data-role="admin">
+        <h4>Yeni konteyner</h4>
+        <p class="note" id="add-cont-hint" style="margin:4px 0 10px">Haritada konteynerin konumuna tıklayın.</p>
+        <form id="form-cont">
+          <div class="field"><label>Mahalle</label><input id="c-hood" required minlength="2" placeholder="ör. Kozağaç"></div>
+          <div class="field"><label>Sokak / açıklama</label><input id="c-street" required minlength="2" placeholder="ör. 63 Sokak, park girişi"></div>
+          <div style="display:flex;gap:8px"><button class="btn" type="submit" id="c-save" disabled>Kaydet</button><button class="btn ghost" type="button" id="c-cancel">İptal</button></div>
+        </form>
+      </div>
+      <div class="map-panel map-legend">
+        <div><span class="dot ok"></span>Normal (&lt;%75)</div>
+        <div><span class="dot warn"></span>Dolmak üzere (≥%75)</div>
+        <div><span class="dot crit"></span>QR “DOLU” ihbarı (yanıp söner)</div>
+        <div><span style="display:inline-block;width:22px;height:5px;background:repeating-linear-gradient(90deg,var(--accent) 0 6px,var(--navy) 6px 10px);border-radius:2px"></span>Canlı sokak rotası (OSRM + 2-Opt)</div>
+        <div>🏭 Buca Katı Atık Transfer & Boşaltma Tesisi</div>
+      </div>
+     </div>
+    </section>
+
+    <!-- SAYFA 3 -->
+    <section class="page" id="page-cost">
+      <div class="page-head">
+        <div><h2>Maliyet, Yakıt Tasarrufu ve B2G Kazanç Modeli</h2><p>Pilotta ölçülen rota kısalması × filo varsayımları.</p></div>
+        <div class="head-right" id="settings-actions"></div>
+      </div>
+      <div class="settings-note" id="settings-note"></div>
+      <div class="card">
+        <h3>Varsayımlar</h3>
+        <div class="inputs" id="cost-inputs">
+          <div class="field"><label>Motorin fiyatı (TL/L, İzmir)</label><input type="number" step="0.01" id="i-fuel" value="87.20"></div>
+          <div class="field"><label>Filo (kamyon)</label><input type="number" id="i-fleet" value="25"></div>
+          <div class="field"><label>Statik toplama km/kamyon/gün</label><input type="number" id="i-km" value="110"></div>
+          <div class="field"><label>Tüketim (L/100 km)</label><input type="number" id="i-cons" value="55"></div>
+          <div class="field"><label>Çalışma günü / ay</label><input type="number" id="i-days" value="30"></div>
+          <div class="field"><label>SaaS: kamyon başına TL/ay</label><input type="number" id="i-saas" value="4500"></div>
+          <div class="field"><label>SaaS: QR konteyner başına TL/ay</label><input type="number" id="i-qr" value="12"></div>
+          <div class="field"><label>Yaygınlaştırma konteyner sayısı</label><input type="number" id="i-cont" value="4000"></div>
+        </div>
+        <h3 style="margin-top:16px">İşletme giderleri <small>fiyatlar Aralık 2026'da kontrol edildi</small></h3>
+        <div class="inputs">
+          <div class="field"><label>USD/TRY kuru</label><input type="number" step="0.01" id="i-usd" value="51"></div>
+          <div class="field"><label>Render web servisi ($/ay)</label><input type="number" step="0.01" id="i-host" value="7"></div>
+          <div class="field"><label>Bulut veritabanı ($/ay)</label><input type="number" step="0.01" id="i-db" value="25"></div>
+          <div class="field"><label>Kendi OSRM sunucusu ($/ay)</label><input type="number" step="0.01" id="i-osrm" value="25"></div>
+          <div class="field"><label>Yapay zeka araçları ($/ay)</label><input type="number" step="0.01" id="i-ai" value="0"></div>
+          <div class="field"><label>Geliştirme adam-saati</label><input type="number" id="i-devh" value="420"></div>
+          <div class="field"><label>Saat ücreti varsayımı (TL)</label><input type="number" id="i-devr" value="500"></div>
+        </div>
+      </div>
+      <div class="grid kpis" style="margin-top:14px">
+        <div class="card kpi hero"><div class="label"><span class="ico">🧭</span>Rota kısalması (pilot)</div><div class="value num" id="c-ratio">–</div><div class="foot" id="c-ratio-foot">–</div></div>
+        <div class="card kpi"><div class="label"><span class="ico">₺</span>Günlük tasarruf</div><div class="value num" id="c-day">–</div><div class="foot" id="c-day-l">–</div></div>
+        <div class="card kpi"><div class="label"><span class="ico">₺</span>Aylık tasarruf</div><div class="value num" id="c-month">–</div><div class="foot" id="c-month-l">–</div></div>
+        <div class="card kpi accent"><div class="label"><span class="ico">🌱</span>Yıllık tasarruf</div><div class="value num" id="c-year">–</div><div class="foot" id="c-year-co2">–</div></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3>Gider kalemleri <small>EcoRoute'u işletmenin maliyeti</small></h3>
+        <table><thead><tr><th>Kalem</th><th class="r">$/ay</th><th class="r">TL/ay</th><th class="r">TL/yıl</th></tr></thead><tbody id="costs-body"></tbody></table>
+        <p class="note">Demo/ders aşamasında Render Free, Supabase Free veya Neon Free ve herkese açık OSRM/Overpass ile gider 0 TL'dir. Tablo, belediyede üretime alındığındaki giderleri gösterir. Herkese açık OSRM ve Overpass sunucuları yoğun ve ticari kullanıma uygun olmadığından üretimde kendi OSRM sunucusu öngörülmüştür.</p>
+      </div>
+      <div class="grid two">
+        <div class="card">
+          <h3>Statik vs EcoRoute Dinamik <small>filo geneli, günlük</small></h3>
+          <div class="bars" id="cost-bars"></div>
+          <table style="margin-top:16px"><thead><tr><th>Dönem</th><th class="r">km</th><th class="r">Yakıt (L)</th><th class="r">Tasarruf (TL)</th><th class="r">CO₂ (kg)</th></tr></thead><tbody id="cost-body"></tbody></table>
+          <p class="note" id="cost-method"></p>
+        </div>
+        <div class="card">
+          <h3>B2G SaaS Abonelik Modeli</h3>
+          <table><tbody id="b2g-body"></tbody></table>
+          <p class="note">Belediye net kazancı = yakıt tasarrufu − EcoRoute aboneliği. Abonelik ve filo değerleri varsayımdır; sözleşme ve Buca filo verisiyle güncellenmelidir.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SAYFA 4 -->
+    <section class="page" id="page-qr">
+      <div class="page-head">
+        <div><h2>Her Konteynere Özel QR Kodları</h2><p>Her kod yalnızca kendi konteynerinin vatandaş ekranını açar · telefon kamerasıyla okutun</p></div>
+        <button class="btn ghost" onclick="window.print()">🖨 Yazdır</button>
+      </div>
+      <div class="card" id="qr-base-info" style="margin-bottom:14px;display:none"></div>
+      <div class="qr-grid" id="qr-grid"></div>
+    </section>
+
+    <!-- FİLO & PERSONEL (yönetici) -->
+    <section class="page" id="page-fleet">
+      <div class="page-head">
+        <div><h2>Filo &amp; Personel</h2><p>Araç ekleyin, bakıma alın · sürücülere kamyon atayın · konteynerleri yönetin</p></div>
+      </div>
+      <div class="card new-staff" id="fleet-new-staff" style="display:none;margin-bottom:20px"></div>
+      <div class="card">
+        <h3>Çöp Kamyonları <small id="fleet-summary"></small></h3>
+        <form class="add-row" id="form-truck">
+          <div class="field"><label>Plaka</label><input id="t-plate" placeholder="35 ABC 123" required minlength="5" maxlength="20"></div>
+          <div class="field"><label>Kapasite (kg)</label><input id="t-cap" type="number" value="8000" min="1000" max="40000" required></div>
+          <button class="btn" type="submit">＋ Yeni Araç Ekle</button>
+        </form>
+        <div class="scroll-table"><table><thead><tr><th>Kod</th><th>Plaka</th><th>Sürücü</th><th>Durum</th><th class="r">Doluluk</th><th class="r">Kapasite</th><th class="r">İşlem</th></tr></thead><tbody id="truck-body"></tbody></table></div>
+      </div>
+      <div class="card" style="margin-top:20px">
+        <h3>Kayıtlı Belediye Personeli <small id="staff-hint">Yeni kayıtlar Sürücü olarak açılır</small></h3>
+        <div class="scroll-table"><table><thead><tr><th>Ad Soyad</th><th>E-posta</th><th>Birim</th><th>Rol</th><th>Kamyon</th><th>Durum</th><th>Kayıt</th><th>Son giriş</th><th class="r" id="staff-act-head"></th></tr></thead><tbody id="staff-body"></tbody></table></div>
+      </div>
+      <div class="card" style="margin-top:20px">
+        <h3>Konteynerler <small>Yeni konteyner: Canlı Harita → “＋ Konteyner ekle” → haritada konuma tıklayın</small></h3>
+        <div class="scroll-table"><table><thead><tr><th>Kod</th><th>Mahalle</th><th>Konum</th><th>Durum</th><th class="r">Doluluk</th><th>Kaynak</th><th class="r">İşlem</th></tr></thead><tbody id="cont-body"></tbody></table></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(() => {
+'use strict';
+/* ================================================================ yardımcılar */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf = (v, d = 0) => Number(v).toLocaleString('tr-TR', { minimumFractionDigits: d, maximumFractionDigits: d });
+const tl = v => nf(v, 0) + ' ₺';
+const fmtTime = s => s ? new Date(s.endsWith('Z') ? s : s + 'Z').toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+const STATUS_TR = { NORMAL: ['Normal', 'ok'], WARNING: ['≥%75', 'warn'], FULL_URGENT: ['QR DOLU', 'crit'] };
+const TRUCK_TR = { AVAILABLE: ['Boş / Müsait', 'ok'], EN_ROUTE: ['Görevde', 'info'], OUT_OF_SERVICE: ['Bakımda', 'mute'] };
+const DISP_TR = { ACTIVE: ['Yolda', 'info'], COMPLETED: ['Tamamlandı', 'ok'], REROUTED: ['Yeniden yönlendi', 'warn'] };
+const TRIG_TR = { QR_REPORT: 'Vatandaş QR', SIMULATION: 'Simülasyon', REROUTE: 'Yeniden yönlendirme' };
+const pill = ([t, c]) => `<span class="pill ${c}">${esc(t)}</span>`;
+
+let memToken = null;
+const store = {
+  get() { try { return localStorage.getItem('ecoroute-token') || memToken; } catch (e) { return memToken; } },
+  set(t) { memToken = t; try { t ? localStorage.setItem('ecoroute-token', t) : localStorage.removeItem('ecoroute-token'); } catch (e) {} }
+};
+
+async function api(path, opts = {}) {
+  const headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
+  const t = store.get();
+  if (t) headers.Authorization = 'Bearer ' + t;
+  const r = await fetch(path, Object.assign({}, opts, { headers }));
+  if (r.status === 401 && !path.startsWith('/api/auth/')) { logout(); throw new Error('Oturum süresi doldu'); }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const d = data.detail;
+    throw new Error(Array.isArray(d) ? d.map(x => x.msg).join(', ') : (d || 'İstek başarısız (' + r.status + ')'));
+  }
+  return data;
+}
+
+/* ================================================================ tema */
+const ACCENTS = {
+  turuncu:   { name: 'Turuncu',   accent: '#ff7a1a', a2: '#ffa04d', ink: '#d65f00', rgb: '255,122,26' },
+  mandalina: { name: 'Mandalina', accent: '#ff6b2c', a2: '#ff9259', ink: '#d14a12', rgb: '255,107,44' },
+  kehribar:  { name: 'Kehribar',  accent: '#ff9500', a2: '#ffb547', ink: '#c97300', rgb: '255,149,0' },
+  mavi:      { name: 'Mavi',      accent: '#3b6ff5', a2: '#5b8cff', ink: '#2a54c9', rgb: '59,111,245' },
+  mor:       { name: 'Mor',       accent: '#7c4dff', a2: '#9d7bff', ink: '#5b2ee0', rgb: '124,77,255' },
+};
+const BASES = {
+  lacivert: { name: 'Lacivert', navy: '#1f2a44', n2: '#2f3d5e', rgb: '31,42,68' },
+  petrol:   { name: 'Petrol',   navy: '#0f3d4c', n2: '#1d5566', rgb: '15,61,76' },
+  orman:    { name: 'Orman',    navy: '#14402f', n2: '#1f5a43', rgb: '20,64,47' },
+  antrasit: { name: 'Antrasit', navy: '#2b2d33', n2: '#41444d', rgb: '43,45,51' },
+};
+function themeColor(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function readTheme() { try { return JSON.parse(localStorage.getItem('ecoroute-theme') || '{}'); } catch (e) { return {}; } }
+function applyTheme(t) {
+  const a = ACCENTS[t.accent] || ACCENTS.turuncu, b = BASES[t.base] || BASES.lacivert, r = document.documentElement.style;
+  r.setProperty('--accent', a.accent); r.setProperty('--accent-2', a.a2); r.setProperty('--accent-ink', a.ink); r.setProperty('--accent-rgb', a.rgb);
+  r.setProperty('--navy', b.navy); r.setProperty('--navy-2', b.n2); r.setProperty('--navy-rgb', b.rgb);
+  document.querySelector('meta[name=theme-color]').setAttribute('content', b.navy);
+  document.querySelectorAll('#sw-accent .swatch').forEach(x => x.classList.toggle('on', x.dataset.k === (t.accent || 'turuncu')));
+  document.querySelectorAll('#sw-base .swatch').forEach(x => x.classList.toggle('on', x.dataset.k === (t.base || 'lacivert')));
+}
+function setTheme(part, key) {
+  const t = readTheme(); t[part] = key;
+  try { localStorage.setItem('ecoroute-theme', JSON.stringify(t)); } catch (e) {}
+  applyTheme(t);
+  // haritadaki rota ve kamyon renklerini yenile
+  if (map) { routeLayers.forEach(l => map.removeLayer(l)); routeLayers.clear(); truckMarkers.forEach(m => { m._status = null; }); if (state) renderMap(); }
+}
+$('sw-accent').innerHTML = Object.entries(ACCENTS).map(([k, v]) => `<button class="swatch" data-k="${k}" type="button"><i style="background:linear-gradient(145deg,${v.a2},${v.accent})"></i>${v.name}</button>`).join('');
+$('sw-base').innerHTML = Object.entries(BASES).map(([k, v]) => `<button class="swatch" data-k="${k}" type="button"><i style="background:linear-gradient(145deg,${v.n2},${v.navy})"></i>${v.name}</button>`).join('');
+document.querySelectorAll('#sw-accent .swatch').forEach(b => b.onclick = () => setTheme('accent', b.dataset.k));
+document.querySelectorAll('#sw-base .swatch').forEach(b => b.onclick = () => setTheme('base', b.dataset.k));
+applyTheme(readTheme());
+
+/* ================================================================ kimlik doğrulama */
+function setTab(reg) {
+  $('tab-login').classList.toggle('on', !reg); $('tab-register').classList.toggle('on', reg);
+  $('form-login').style.display = reg ? 'none' : ''; $('form-register').style.display = reg ? '' : 'none';
+  $('auth-msg').textContent = '';
+}
+$('tab-login').onclick = () => setTab(false);
+$('tab-register').onclick = () => setTab(true);
+
+function authMsg(text, ok) { const m = $('auth-msg'); m.textContent = text; m.className = 'msg ' + (ok ? 'ok' : 'err'); }
+
+$('form-login').onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const res = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ email: $('l-email').value, password: $('l-pass').value }) });
+    store.set(res.access_token);
+    start(res.user);
+  } catch (err) { authMsg(err.message); }
+};
+$('form-register').onsubmit = async e => {
+  e.preventDefault();
+  try {
+    await api('/api/auth/register', { method: 'POST', body: JSON.stringify({
+      full_name: $('r-name').value, email: $('r-email').value, department: $('r-dept').value,
+      password: $('r-pass').value, registration_code: $('r-code').value || null }) });
+    $('l-email').value = $('r-email').value; $('l-pass').value = '';
+    setTab(false); authMsg('Kayıt başarılı. Şifrenizle giriş yapabilirsiniz.', true);
+  } catch (err) { authMsg(err.message); }
+};
+
+let pollTimer = null;
+function logout() {
+  const wasIn = !$('shell').classList.contains('hidden');
+  store.set(null);
+  if (wasIn) { location.reload(); return; }
+  clearInterval(pollTimer); pollTimer = null;
+  $('shell').classList.add('hidden'); $('auth').classList.remove('hidden');
+}
+$('logout').onclick = logout;
+$('btn-theme').onclick = e => { e.stopPropagation(); $('theme-pop').classList.toggle('show'); };
+document.addEventListener('click', e => { const p = $('theme-pop'); if (p.classList.contains('show') && !p.contains(e.target)) p.classList.remove('show'); });
+$('btn-collapse').onclick = () => {
+  document.body.classList.toggle('rail-collapsed');
+  try { localStorage.setItem('ecoroute-rail', document.body.classList.contains('rail-collapsed') ? '1' : '0'); } catch (e) {}
+  setTimeout(() => map && map.invalidateSize(), 280);
+};
+try { if (localStorage.getItem('ecoroute-rail') === '1') document.body.classList.add('rail-collapsed'); } catch (e) {}
+$('side-simulate').onclick = () => { showPage('map'); setTimeout(() => $('btn-simulate').click(), 150); };
+
+/* ================================================================ sayfa geçişleri */
+let currentPage = 'overview';
+document.querySelectorAll('.rail button[data-page]').forEach(b => b.onclick = () => showPage(b.dataset.page));
+function showPage(p) {
+  currentPage = p;
+  document.querySelectorAll('.rail button[data-page]').forEach(b => b.classList.toggle('on', b.dataset.page === p));
+  document.querySelectorAll('.page').forEach(s => s.classList.toggle('on', s.id === 'page-' + p));
+  if (p === 'map') { initMap(); setTimeout(() => map.invalidateSize(), 60); }
+  if (p === 'cost') loadSavings();
+  if (p === 'qr') renderQr();
+  if (p === 'fleet') loadFleet();
+}
+
+/* ================================================================ SVG ikonlar */
+const BIN_SVG = '<svg viewBox="0 0 24 24" fill="#fff"><path d="M9 3h6l1 2h4v2H4V5h4l1-2zm-3 6h12l-1 12H7L6 9z"/></svg>';
+function truckSvg(color) {
+  return `<svg width="54" height="40" viewBox="0 0 54 40" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="27" cy="37" rx="22" ry="2.6" fill="rgba(0,0,0,.18)"/>
+    <rect x="2" y="7" width="31" height="22" rx="5" fill="${color}" stroke="#0b3d2e" stroke-width="2"/>
+    <path d="M7 12h21M7 17h21M7 22h21" stroke="rgba(255,255,255,.35)" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="17.5" cy="18" r="5.5" fill="#fff" stroke="#0b3d2e" stroke-width="1.2"/>
+    <path d="M15 16.2l2.4-2.6 2.4 2.6M20.4 19.4l-1 3.2-3.4-.6M14.6 19.4l1 3.2" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M33 12h9.5c1.6 0 3 .9 3.7 2.3l4.3 8.2c.3.5.5 1.1.5 1.7V29H33z" fill="#fef3c7" stroke="#0b3d2e" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M36 15h6.5l3.4 6.5H36z" fill="#bfe3f5" stroke="#0b3d2e" stroke-width="1.4" stroke-linejoin="round"/>
+    <circle cx="42.5" cy="18.2" r="1.3" fill="#0b3d2e"/><circle cx="42.8" cy="17.8" r=".4" fill="#fff"/>
+    <path d="M45.5 25.5q1.8 1.6 3.6 0" fill="none" stroke="#0b3d2e" stroke-width="1.4" stroke-linecap="round"/>
+    <circle cx="48" cy="23.6" r="1" fill="#f59e9e"/>
+    <rect x="50" y="26" width="3" height="3" rx="1" fill="#f59e0b"/>
+    <circle cx="12" cy="30" r="5.2" fill="#222" stroke="#0b3d2e" stroke-width="1.5"/><circle cx="12" cy="30" r="2" fill="#cbd5d1"/>
+    <circle cx="41" cy="30" r="5.2" fill="#222" stroke="#0b3d2e" stroke-width="1.5"/><circle cx="41" cy="30" r="2" fill="#cbd5d1"/>
+  </svg>`;
+}
+const DEPOT_SVG = `<svg width="46" height="46" viewBox="0 0 46 46" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="23" cy="23" r="22" fill="#0b3d2e" stroke="#fff" stroke-width="2.5"/>
+  <path d="M10 33V20l7-4v4l7-4v4l7-4v17z" fill="#fef3c7" stroke="#fff" stroke-width="1"/>
+  <rect x="31" y="11" width="4" height="22" fill="#cbd5d1"/><rect x="14" y="26" width="4" height="7" fill="#0b3d2e"/><rect x="22" y="26" width="5" height="4" fill="#1f9d55"/>
+  <path d="M33 9q2-3 0-5" stroke="#cbd5d1" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+</svg>`;
+
+function depotIcon(n) {
+  return L.divIcon({ className: '', iconSize: [46, 46], iconAnchor: [23, 23],
+    html: `<div style="position:relative">${DEPOT_SVG}${n ? `<span class="depot-badge">${n}</span>` : ''}</div>` });
+}
+
+/* ================================================================ harita */
+let map = null, depotMarker = null;
+const containerMarkers = new Map(), truckMarkers = new Map(), routeLayers = new Map();
+let state = null, stateAt = 0;
+const anims = new Map(); // dispatchId → {geom, cum, total, elapsed0, at, dur, truckId}
+
+function initMap() {
+  if (map) return;
+  map = L.map('map', { zoomControl: true }).setView([38.3887, 27.1750], 14);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap katkıcıları · Rota: OSRM'
+  }).addTo(map);
+  map.on('click', ev => {
+    if (!picking) return;
+    pickPos = ev.latlng;
+    if (pickMarker) pickMarker.setLatLng(ev.latlng);
+    else pickMarker = L.marker(ev.latlng, { icon: L.divIcon({ html: `<div class="c-icon NORMAL">${BIN_SVG}</div>`, className: '', iconSize: [28, 28], iconAnchor: [14, 14] }) }).addTo(map);
+    $('add-cont-hint').textContent = `Konum: ${ev.latlng.lat.toFixed(5)}, ${ev.latlng.lng.toFixed(5)}`;
+    $('c-save').disabled = false;
+  });
+  if (state) renderMap();
+  requestAnimationFrame(animate);
+}
+
+function containerPopup(c) {
+  const [txt, cls] = STATUS_TR[c.status] || [c.status, 'mute'];
+  return `<div class="pop">
+    <h4>${esc(c.code)}</h4>
+    <div class="st">${esc(c.neighborhood)} · ${esc(c.street)}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">${pill([txt, cls])}<b class="num">%${c.fill_level}</b></div>
+    <img src="/api/containers/${encodeURIComponent(c.code)}/qr-image" alt="${esc(c.code)} QR kodu" loading="lazy">
+    <a class="open" href="/qr/${encodeURIComponent(c.code)}" target="_blank" rel="noopener">Vatandaş QR Ekranını Aç</a>
+    ${isAdmin() ? `<button class="del" type="button" data-del="${esc(c.code)}">🗑 Konteyneri kaldır</button>` : ''}
+  </div>`;
+}
+
+function renderMap() {
+  if (!map || !state) return;
+  const d = state.depot;
+  if (d && !depotMarker) {
+    depotMarker = L.marker([d.lat, d.lon], { icon: depotIcon(0), zIndexOffset: 500 }).addTo(map);
+    depotMarker._n = -1;
+  }
+  if (depotMarker) {
+    const avail = visTrucks().filter(t => t.status === 'AVAILABLE').length;
+    const out = visTrucks().filter(t => t.status === 'OUT_OF_SERVICE').length;
+    if (depotMarker._n !== avail) { depotMarker.setIcon(depotIcon(isAdmin() ? avail : 0)); depotMarker._n = avail; }
+    const html = `<div class="pop"><h4>🏭 ${esc(d.name)}</h4><div class="st">${esc(d.address)}</div>Burada bekleyen müsait kamyon: <b>${avail}</b>${out ? ` · bakımda: <b>${out}</b>` : ''}<br>Doluluğu %100'e ulaşan veya görevi biten kamyonlar burada boşaltır.</div>`;
+    if (depotMarker.getPopup()) { if (!depotMarker.isPopupOpen()) depotMarker.setPopupContent(html); } else depotMarker.bindPopup(html);
+  }
+  // kaldırılan konteynerleri haritadan sil
+  const codes = new Set(state.containers.map(c => c.code));
+  for (const [code, m] of containerMarkers) if (!codes.has(code)) { map.removeLayer(m); containerMarkers.delete(code); }
+  // konteynerler
+  for (const c of state.containers) {
+    let m = containerMarkers.get(c.code);
+    const key = c.status;
+    if (!m) {
+      m = L.marker([c.lat, c.lon], { icon: L.divIcon({ html: `<div class="c-icon ${key}">${BIN_SVG}</div>`, className: '', iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -12] }) })
+        .bindPopup(containerPopup(c), { maxWidth: 260 }).addTo(map);
+      m._st = key; m._fill = c.fill_level;
+      containerMarkers.set(c.code, m);
+    } else if (m._st !== key || m._fill !== c.fill_level) {
+      m.setIcon(L.divIcon({ html: `<div class="c-icon ${key}">${BIN_SVG}</div>`, className: '', iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -12] }));
+      m.setZIndexOffset(key === 'FULL_URGENT' ? 400 : 0);
+      if (!m.isPopupOpen()) m.setPopupContent(containerPopup(c));
+      m._st = key; m._fill = c.fill_level;
+    }
+  }
+  // kamyonlar: yöneticide yalnız görevdekiler çizilir (tesistekiler tesis rozetinde sayılır)
+  const shown = new Set();
+  visTrucks().forEach(t => {
+    const atBase = t.status !== 'EN_ROUTE';
+    if (isAdmin() && atBase) return;
+    shown.add(t.id);
+    let m = truckMarkers.get(t.id);
+    const color = t.status === 'AVAILABLE' ? '#22a05b' : t.status === 'OUT_OF_SERVICE' ? '#8a94a6' : themeColor('--accent');
+    if (!m) {
+      m = L.marker([t.lat, t.lon], { icon: truckIcon(t, color, false), zIndexOffset: 1000 }).addTo(map);
+      truckMarkers.set(t.id, m);
+    }
+    const tp = `<div class="pop"><h4>🚛 ${esc(t.plate)}</h4><div class="st">${esc(t.code)}${t.driver ? ' · ' + esc(t.driver) : ''}</div>${pill(TRUCK_TR[t.status] || [t.status, 'mute'])} <b class="num">Doluluk %${nf(t.load_pct)}</b></div>`;
+    if (m.getPopup()) m.setPopupContent(tp); else m.bindPopup(tp);
+    if (m._status !== t.status) { m.setIcon(truckIcon(t, color, false)); m._status = t.status; m._flip = false; }
+    if (atBase) m.setLatLng([t.lat, t.lon]);
+  });
+  for (const [id, m] of truckMarkers) if (!shown.has(id)) { map.removeLayer(m); truckMarkers.delete(id); }
+  // rotalar
+  const active = new Set(visDispatches().filter(x => x.status === 'ACTIVE').map(x => x.id));
+  for (const [id, layer] of routeLayers) if (!active.has(id)) { map.removeLayer(layer); routeLayers.delete(id); }
+  for (const dsp of visDispatches()) {
+    if (dsp.status !== 'ACTIVE' || routeLayers.has(dsp.id)) continue;
+    const g = L.layerGroup();
+    L.polyline(dsp.geometry, { color: '#ffffff', weight: 9, opacity: .9 }).addTo(g);
+    L.polyline(dsp.geometry, { color: themeColor('--navy'), weight: 5, opacity: .9 }).addTo(g);
+    L.polyline(dsp.geometry, { color: themeColor('--accent'), weight: 3, opacity: 1, dashArray: '10 8' }).addTo(g);
+    dsp.stops.forEach((s, i) => {
+      if (s.type === 'depot') return;
+      L.marker([s.lat, s.lon], { icon: L.divIcon({ html: `<div class="stop-icon">${i + 1}</div>`, className: '', iconSize: [22, 22], iconAnchor: [11, 30] }), interactive: false, zIndexOffset: 300 }).addTo(g);
+    });
+    g.addTo(map);
+    routeLayers.set(dsp.id, g);
+    if (dsp.elapsed_s < 4) map.fitBounds(L.latLngBounds(dsp.geometry).pad(0.15), { maxZoom: 16 });
+  }
+  renderMapInfo();
+}
+
+function truckIcon(t, color, flip) {
+  return L.divIcon({ className: 'truck-icon', iconSize: [54, 40], iconAnchor: [27, 30],
+    html: `<div style="position:relative"><span class="tag">${esc(t.plate)}</span><div class="${flip ? 'flip' : ''}">${truckSvg(color)}</div></div>` });
+}
+
+function cumulative(geom) {
+  const R = 6371000, rad = Math.PI / 180, cum = [0];
+  for (let i = 1; i < geom.length; i++) {
+    const [a1, o1] = geom[i - 1], [a2, o2] = geom[i];
+    const x = Math.sin((a2 - a1) * rad / 2) ** 2 + Math.cos(a1 * rad) * Math.cos(a2 * rad) * Math.sin((o2 - o1) * rad / 2) ** 2;
+    cum.push(cum[i - 1] + 2 * R * Math.asin(Math.min(1, Math.sqrt(x))));
+  }
+  return cum;
+}
+function pointAt(geom, cum, f) {
+  const total = cum[cum.length - 1]; if (!total) return geom[0];
+  const t = Math.max(0, Math.min(1, f)) * total;
+  let lo = 0, hi = cum.length - 1;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] < t) lo = mid + 1; else hi = mid; }
+  const i = Math.max(1, lo), seg = cum[i] - cum[i - 1], k = seg ? (t - cum[i - 1]) / seg : 0;
+  return [geom[i - 1][0] + (geom[i][0] - geom[i - 1][0]) * k, geom[i - 1][1] + (geom[i][1] - geom[i - 1][1]) * k];
+}
+
+function syncAnims() {
+  const now = performance.now(), seen = new Set();
+  for (const d of visDispatches()) {
+    if (d.status !== 'ACTIVE' || !d.geometry.length) continue;
+    seen.add(d.id);
+    const a = anims.get(d.id);
+    if (a) { a.elapsed0 = d.elapsed_s; a.at = now; continue; }
+    anims.set(d.id, { geom: d.geometry, cum: cumulative(d.geometry), elapsed0: d.elapsed_s, at: now, dur: d.anim_duration_s, truckId: d.truck_id });
+  }
+  for (const id of [...anims.keys()]) if (!seen.has(id)) anims.delete(id);
+}
+
+let pendingRefresh = false;
+function animate() {
+  const now = performance.now();
+  for (const [, a] of anims) {
+    const f = Math.min(1, (a.elapsed0 + (now - a.at) / 1000) / a.dur);
+    const p = pointAt(a.geom, a.cum, f), m = truckMarkers.get(a.truckId);
+    if (!m) continue;
+    m.setLatLng(p);
+    const ahead = pointAt(a.geom, a.cum, Math.min(1, f + 0.004));
+    const flip = ahead[1] < p[1] - 1e-7;
+    if (flip !== m._flip && Math.abs(ahead[1] - p[1]) > 1e-6) {
+      const t = state.trucks.find(x => x.id === a.truckId);
+      if (t) m.setIcon(truckIcon(t, themeColor('--accent'), flip));
+      m._flip = flip;
+    }
+    a.lastF = f;
+    if (f >= 1 && !pendingRefresh) { pendingRefresh = true; setTimeout(() => { pendingRefresh = false; refresh(); }, 400); }
+  }
+  updateInfoProgress();
+  requestAnimationFrame(animate);
+}
+
+function latestActive() {
+  const act = visDispatches().filter(d => d.status === 'ACTIVE');
+  return act.sort((a, b) => b.id - a.id)[0];
+}
+function renderMapInfo() {
+  const box = $('map-info'), d = latestActive();
+  if (!d) { box.classList.remove('show'); return; }
+  const first = d.stops[0];
+  box.innerHTML = `
+    <h4>🚛 ${esc(d.truck_plate)} → ${esc(d.container_code)} ${pill(['1. SIRA', 'crit'])}</h4>
+    <div style="color:var(--muted);font-size:12.5px">${esc(first ? first.name : '')}</div>
+    <div class="stats">
+      <div><b class="num">${nf(d.distance_m / 1000, 2)}</b><span>km toplam rota</span></div>
+      <div><b class="num">${nf(d.duration_s / 60, 1)}</b><span>dk sürüş</span></div>
+      <div><b class="num">${d.stops.length}</b><span>durak</span></div>
+    </div>
+    <div class="progress"><i id="info-prog"></i></div>
+    <ol>${d.stops.map(s => `<li class="${s.served ? 'done' : ''}">${s.type === 'depot' ? '🏭 Boşaltma Tesisi' : esc(s.code)}</li>`).join('')}</ol>
+    <div style="font-size:11.5px;color:var(--muted);margin-top:6px">Rota kaynağı: ${d.routing_source === 'osrm' ? 'OSRM gerçek sokak ağı' : 'Yedek (kuş uçuşu × 1,35)'} · Sıralama: 2-Opt · ${anims.size} aktif kamyon</div>`;
+  box.classList.add('show');
+  box.dataset.id = d.id;
+}
+function updateInfoProgress() {
+  const box = $('map-info'), el = $('info-prog');
+  if (!el) return;
+  const a = anims.get(Number(box.dataset.id));
+  if (a && a.lastF != null) el.style.width = (a.lastF * 100).toFixed(1) + '%';
+}
+
+function toast(text, ms = 4200) {
+  const t = $('toast'); t.textContent = text; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms);
+}
+
+$('btn-simulate').onclick = async e => {
+  const b = e.currentTarget; b.disabled = true;
+  try {
+    const r = await api('/api/simulate/random-report', { method: 'POST' });
+    toast(`🚨 ${r.container.code} (${r.container.neighborhood}) DOLU bildirildi → ${r.truck_plate || 'kuyrukta'}${r.eta_min != null ? ' · ~' + Math.max(1, Math.round(r.eta_min)) + ' dk' : ''}`);
+    await refresh();
+  } catch (err) { toast(err.message); }
+  b.disabled = false;
+};
+$('btn-reset').onclick = async () => {
+  if (!confirmReset()) return;
+  try {
+    await api('/api/simulate/reset', { method: 'POST' });
+    routeLayers.forEach(l => map && map.removeLayer(l)); routeLayers.clear(); anims.clear();
+    await refresh(); toast('Demo başlangıç durumuna döndü');
+  } catch (err) { toast(err.message); }
+};
+function confirmReset() { const b = $('btn-reset'); if (b.dataset.arm) { delete b.dataset.arm; b.textContent = '↺ Demoyu Sıfırla'; return true; } b.dataset.arm = '1'; b.textContent = 'Emin misiniz? Tekrar tıklayın'; setTimeout(() => { delete b.dataset.arm; b.textContent = '↺ Demoyu Sıfırla'; }, 3000); return false; }
+
+/* ================================================================ rol ve sürücü */
+let driverInfo = null, lastTaskId = null, firstDriverLoad = true;
+const myTruckId = () => (driverInfo && driverInfo.truck ? driverInfo.truck.id : (me && me.truck_id) || -1);
+const visDispatches = () => !state ? [] : (isAdmin() ? state.dispatches : state.dispatches.filter(d => d.truck_id === myTruckId()));
+const visTrucks = () => !state ? [] : (isAdmin() ? state.trucks : state.trucks.filter(t => t.id === myTruckId()));
+function applyRoleUI() {
+  const admin = isAdmin();
+  document.querySelectorAll('[data-role]').forEach(el => {
+    el.style.display = (el.dataset.role === 'admin' ? admin : !admin) ? '' : 'none';
+  });
+}
+function beep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.25].forEach((t, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = i ? 880 : 660; o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.18, ctx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.22);
+      o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.24);
+    });
+  } catch (e) {}
+}
+function notifyDriver(d) {
+  const first = d.stops.find(x => x.type === 'container');
+  const text = `${d.container_code} dolu · ${first ? first.name : ''}`;
+  toast('🚨 Yeni görev: ' + text, 7000);
+  beep();
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  try { if ('Notification' in window && Notification.permission === 'granted') new Notification('EcoRoute · Yeni toplama görevi', { body: text }); } catch (e) {}
+}
+$('btn-notify').onclick = async () => {
+  if (!('Notification' in window)) { toast('Bu tarayıcı bildirimleri desteklemiyor; uyarılar sesli ve ekranda gösterilir'); return; }
+  const r = await Notification.requestPermission();
+  toast(r === 'granted' ? 'Bildirimler açık' : 'Bildirim izni verilmedi; uyarılar ekranda ve sesli gösterilir');
+  beep();
+};
+function gmapsLink(lat, lon) { return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=driving`; }
+async function refreshDriver() {
+  try { driverInfo = await api('/api/driver/me'); } catch (e) { return; }
+  const t = driverInfo.truck, d = driverInfo.active;
+  $('drv-name').textContent = me ? me.full_name : '—';
+  $('drv-avatar').textContent = $('me-avatar').textContent;
+  $('drv-truck-lbl').textContent = t ? `Sürücü · ${t.plate}` : 'Personel (Sürücü)';
+  const rb = $('rail-task'); rb.textContent = d ? '1' : ''; rb.style.display = d ? 'flex' : 'none';
+  if (!t) {
+    $('drv-task').innerHTML = `<h3>Aktif Görev</h3><div class="empty">Size henüz bir kamyon atanmadı.<br>Yöneticiniz kamyon atadığında görevleriniz burada görünecek.</div>`;
+    $('drv-truck').innerHTML = `<h3>Kamyonum</h3><div class="empty">Kamyon yok</div>`;
+    $('drv-notes').innerHTML = '<div class="empty">Bildirim yok</div>';
+    return;
+  }
+  // yeni görev bildirimi
+  if (d && d.id !== lastTaskId && !firstDriverLoad) notifyDriver(d);
+  if (d && firstDriverLoad) toast(`Aktif göreviniz var: ${d.container_code}`, 4000);
+  lastTaskId = d ? d.id : null; firstDriverLoad = false;
+
+  $('drv-truck').innerHTML = `<h3>Kamyonum</h3>
+    <div class="truck-big"><span style="width:62px">${truckSvg(d ? themeColor('--accent') : '#22a05b')}</span><div><div class="plate">${esc(t.plate)}</div><div style="color:var(--muted);font-size:12.5px">${esc(t.code)} · ${esc(t.driver)}</div></div></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">${pill(TRUCK_TR[t.status] || [t.status, 'mute'])}<b class="num">Doluluk %${nf(t.load_pct)}</b></div>
+    <div class="meter"><i class="${t.load_pct >= 90 ? 'crit' : t.load_pct >= 75 ? 'warn' : ''}" style="width:${Math.min(100, t.load_pct)}%"></i></div>
+    <p class="note">Kamyon %100 dolunca veya görev bitince Buca Boşaltma Tesisi'ne yönlendirilir; boşaltınca yeniden müsait olur.</p>`;
+
+  if (!d) {
+    $('drv-task').innerHTML = `<h3>Aktif Görev</h3><div class="empty">✅ Şu an görev yok.<br>Bir vatandaş QR ile “DOLU” bildirdiğinde ve size en yakın kamyon sizseniz, görev burada ve bildirim olarak görünür.</div>`;
+  } else {
+    const next = d.stops.find(x => !x.served);
+    const first = d.stops[0];
+    $('drv-task').innerHTML = `<h3>Aktif Görev ${pill(['Yolda', 'info'])}</h3>
+      <div class="task-alert"><span class="big">🚨</span><div><b>${esc(d.container_code)} DOLU</b><span>${esc(first ? first.name : '')}</span></div></div>
+      <div class="task-stats">
+        <div><b class="num">${nf(d.distance_m / 1000, 1)}</b><span>km rota</span></div>
+        <div><b class="num">${nf(d.duration_s / 60, 0)}</b><span>dk sürüş</span></div>
+        <div><b class="num">${d.stops.length}</b><span>durak</span></div>
+      </div>
+      <div class="progress"><i style="width:${(d.progress * 100).toFixed(1)}%"></i></div>
+      <ul class="stop-list">${d.stops.map((x, i) => `<li class="${x.served ? 'done' : (next && x === next ? 'next' : '')}"><i>${x.type === 'depot' ? '🏭' : i + 1}</i>${x.type === 'depot' ? 'Buca Boşaltma Tesisi (boşalt)' : `<span><b>${esc(x.code)}</b> · ${esc(x.name)}</span>`}</li>`).join('')}</ul>
+      <div class="task-btns">
+        <button class="btn" type="button" id="btn-route-map">🗺 Haritada en kısa yol</button>
+        ${next ? `<a class="btn ghost" href="${gmapsLink(next.lat, next.lon)}" target="_blank" rel="noopener">📍 Google Haritalar ile git</a>` : ''}
+      </div>`;
+    $('btn-route-map').onclick = () => { showPage('map'); setTimeout(() => { const g = d.geometry; if (map && g.length) map.fitBounds(L.latLngBounds(g).pad(0.15), { maxZoom: 16 }); }, 120); };
+  }
+  const notes = driverInfo.notifications;
+  $('drv-notes').innerHTML = notes.length ? notes.map(n => `<div class="note-item"><span class="ic">${n.status === 'ACTIVE' ? '🚨' : n.status === 'COMPLETED' ? '✅' : '↪️'}</span>
+      <div class="meta"><b>${esc(n.container_code)} · ${esc(n.neighborhood)} dolu</b><span>${esc(n.street)} · ${n.stops} konteyner · ${nf(n.distance_km, 1)} km · ${nf(n.duration_min, 0)} dk</span></div>
+      <div style="text-align:right">${pill(DISP_TR[n.status] || [n.status, 'mute'])}<div style="font-size:11.5px;color:var(--muted);margin-top:4px">${fmtTime(n.time)}</div></div></div>`).join('')
+    : '<div class="empty">Henüz bildirim yok</div>';
+}
+
+/* ================================================================ sayfa 1 */
+function renderOverview() {
+  const k = state.kpis;
+  $('k-avail').textContent = k.trucks_available;
+  $('k-route').textContent = k.trucks_en_route;
+  $('k-route-foot').textContent = `${k.trucks_total} kamyonluk filo${k.trucks_out ? ` · ${k.trucks_out} bakımda` : ''}`;
+  $('k-urgent').textContent = k.containers_urgent;
+  $('k-warn').textContent = k.containers_warning;
+  $('k-total').textContent = `${k.containers_total} konteyner · ${k.containers_normal} normal`;
+  $('k-load').textContent = '%' + nf(k.fleet_load_avg, 0);
+  $('k-done').textContent = `${k.dispatches_completed} tamamlanan dispatch`;
+  $('db-backend').textContent = 'DB: ' + k.db_backend;
+  const rb = $('rail-urgent'); rb.textContent = k.containers_urgent; rb.style.display = k.containers_urgent ? 'flex' : 'none';
+
+  $('fleet-body').innerHTML = state.trucks.map(t => {
+    const cls = t.load_pct >= 90 ? 'crit' : t.load_pct >= 75 ? 'warn' : '';
+    return `<tr><td><b>${esc(t.plate)}</b><div style="color:var(--muted);font-size:12px">${esc(t.code)}</div></td><td>${t.driver ? esc(t.driver) : '<span style="color:var(--muted)">—</span>'}</td>
+      <td>${pill(TRUCK_TR[t.status] || [t.status, 'mute'])}</td>
+      <td><div class="meter"><i class="${cls}" style="width:${Math.min(100, t.load_pct)}%"></i></div></td><td class="r num">${nf(t.load_pct)}</td></tr>`;
+  }).join('');
+
+  const q = state.queue;
+  $('queue-list').innerHTML = q.length ? q.slice(0, 12).map(it => `
+    <div class="queue-item ${it.status === 'FULL_URGENT' ? 'urgent' : ''} ${it.position === 1 && it.status === 'FULL_URGENT' ? 'first' : ''}">
+      <div class="queue-pos num">${it.position}</div>
+      <div class="meta"><b>${esc(it.code)} · ${esc(it.neighborhood)}</b><span>${esc(it.street)}</span></div>
+      <div style="text-align:right">${pill(STATUS_TR[it.status] || [it.status, 'mute'])}
+        <div style="font-size:12px;color:var(--muted);margin-top:4px">${it.truck_plate ? '🚛 ' + esc(it.truck_plate) : 'atama bekliyor'} · %${it.fill_level}</div></div>
+    </div>`).join('') : '<div class="empty">Kuyruk boş — tüm konteynerler normal seviyede.</div>';
+
+  const logs = state.dispatches.slice().sort((a, b) => b.id - a.id).slice(0, 10);
+  $('log-body').innerHTML = logs.length ? logs.map(d => `<tr><td class="num">${d.id}</td><td>${esc(d.truck_plate)}</td><td><b>${esc(d.container_code)}</b></td>
+    <td>${esc(TRIG_TR[d.trigger] || d.trigger)}</td><td>${pill(DISP_TR[d.status] || [d.status, 'mute'])}</td>
+    <td class="r num">${nf(d.distance_m / 1000, 2)} km</td><td class="r num">${nf(d.duration_s / 60, 1)} dk</td>
+    <td>${d.routing_source === 'osrm' ? 'OSRM' : 'Yedek'}</td></tr>`).join('') : '<tr><td colspan="8" class="empty">Henüz dispatch yok. Haritadaki simülasyon butonunu veya bir QR kodunu deneyin.</td></tr>';
+}
+
+/* ================================================================ sayfa 3 */
+const SETTING_INPUTS = {
+  fuel_price: 'i-fuel', fleet_size: 'i-fleet', baseline_km_per_truck_day: 'i-km', consumption_l_per_100km: 'i-cons',
+  working_days_month: 'i-days', saas_fee_per_truck_month: 'i-saas', qr_fee_per_container_month: 'i-qr',
+  district_containers: 'i-cont', usd_try: 'i-usd', hosting_usd_month: 'i-host', database_usd_month: 'i-db',
+  osrm_usd_month: 'i-osrm', ai_tools_usd_month: 'i-ai', dev_hours: 'i-devh', dev_rate_tl: 'i-devr' };
+let me = null, settingsLoaded = false, settingsSnapshot = {};
+const isAdmin = () => !!me && me.role === 'admin';
+async function loadSettings() {
+  const r = await api('/api/settings');
+  settingsSnapshot = r.values;
+  Object.entries(SETTING_INPUTS).forEach(([k, id]) => { $(id).value = r.values[k]; $(id).disabled = !isAdmin(); });
+  settingsLoaded = true;
+  const who = r.updated_by ? `Son güncelleme: <b>${esc(r.updated_by)}</b> · ${fmtTime(r.updated_at)}` : 'Varsayılan değerler kullanılıyor';
+  if (isAdmin()) {
+    $('settings-note').innerHTML = `<span class="lock">🛠️</span><div>Yönetici olarak değerleri değiştirebilirsiniz. Değiştirdikçe tablo önizleme olarak güncellenir; <b>Kaydet</b>'e basınca tüm personel için geçerli olur. ${who}</div>`;
+    $('settings-actions').innerHTML = `<button class="btn ghost" id="btn-set-undo" type="button">↺ Geri al</button><button class="btn" id="btn-set-save" type="button">💾 Kaydet</button>`;
+    $('btn-set-save').onclick = saveSettings;
+    $('btn-set-undo').onclick = () => { Object.entries(SETTING_INPUTS).forEach(([k, id]) => { $(id).value = settingsSnapshot[k]; }); loadSavings(); };
+  } else {
+    $('settings-note').innerHTML = `<span class="lock">🔒</span><div>Bu değerler belediye yönetimi tarafından belirlenir; <b>yalnızca yönetici değiştirebilir</b>. ${who}</div>`;
+    $('settings-actions').innerHTML = '';
+  }
+}
+async function saveSettings() {
+  const values = {};
+  Object.entries(SETTING_INPUTS).forEach(([k, id]) => { values[k] = Number($(id).value); });
+  try {
+    await api('/api/settings', { method: 'PUT', body: JSON.stringify({ values }) });
+    settingsLoaded = false; await loadSettings(); await loadSavings();
+    toast('Değerler kaydedildi, tüm personel için geçerli');
+  } catch (e) { toast('Kaydedilemedi: ' + e.message); }
+}
+
+let savingsTimer = null;
+document.querySelectorAll('#page-cost input').forEach(i => i.addEventListener('input', () => { clearTimeout(savingsTimer); savingsTimer = setTimeout(loadSavings, 350); }));
+async function loadSavings() {
+  if (!settingsLoaded) { try { await loadSettings(); } catch (e) { console.warn(e); } }
+  const p = new URLSearchParams();
+  Object.entries(SETTING_INPUTS).forEach(([k, id]) => p.set(k, $(id).value));
+  let s;
+  try { s = await api('/api/analytics/savings?' + p); } catch (e) { $('cost-method').textContent = 'Hesaplanamadı: ' + e.message; return; }
+  const sv = s.savings, fd = s.fleet_daily, pi = s.pilot, b = s.b2g, co = s.costs;
+  $('costs-body').innerHTML = co.lines.map(l => `<tr><td>${esc(l.item)}</td><td class="r num">${nf(l.usd_month, 2)}</td><td class="r num">${tl(l.tl_month)}</td><td class="r num">${tl(l.tl_year)}</td></tr>`).join('') +
+    `<tr><td><b>Altyapı toplamı</b></td><td class="r num"><b>${nf(co.infra_usd_month, 2)}</b></td><td class="r num"><b>${tl(co.infra_tl_month)}</b></td><td class="r num"><b>${tl(co.infra_tl_year)}</b></td></tr>
+     <tr><td>Geliştirme (tek seferlik: ${nf(co.dev_hours)} saat × ${tl(co.dev_rate_tl)})</td><td></td><td></td><td class="r num"><b>${tl(co.dev_tl_one_time)}</b></td></tr>`;
+  $('c-ratio').textContent = '%' + nf(pi.route_reduction_pct, 1);
+  $('c-ratio-foot').textContent = `Pilot tur: ${nf(pi.static_route_km, 1)} → ${nf(pi.dynamic_route_km, 1)} km`;
+  $('c-day').textContent = tl(sv.daily.tl_saved); $('c-day-l').textContent = nf(sv.daily.liters_saved) + ' L motorin';
+  $('c-month').textContent = tl(sv.monthly.tl_saved); $('c-month-l').textContent = nf(sv.monthly.liters_saved) + ' L motorin';
+  $('c-year').textContent = tl(sv.yearly.tl_saved); $('c-year-co2').textContent = nf(sv.yearly.co2_kg_saved / 1000, 1) + ' ton CO₂ azaltımı';
+  const max = Math.max(fd.km_static, 1);
+  $('cost-bars').innerHTML = `
+    <div class="bar-row"><span>Statik toplama</span><div class="bar-track"><div class="bar-fill" style="width:${fd.km_static / max * 100}%"></div></div><b class="num" style="text-align:right">${nf(fd.km_static)} km</b></div>
+    <div class="bar-row"><span>EcoRoute dinamik</span><div class="bar-track"><div class="bar-fill dyn" style="width:${fd.km_dynamic / max * 100}%"></div></div><b class="num" style="text-align:right">${nf(fd.km_dynamic)} km</b></div>
+    <div class="bar-row"><span>Günlük yakıt</span><div style="color:var(--muted)">${tl(fd.tl_static)} → ${tl(fd.tl_dynamic)}</div><b class="num" style="text-align:right">${nf(fd.liters_static)} → ${nf(fd.liters_dynamic)} L</b></div>`;
+  const row = (n, x) => `<tr><td>${n}</td><td class="r num">${nf(x.km_saved)}</td><td class="r num">${nf(x.liters_saved)}</td><td class="r num"><b>${tl(x.tl_saved)}</b></td><td class="r num">${nf(x.co2_kg_saved)}</td></tr>`;
+  $('cost-body').innerHTML = row('Günlük', sv.daily) + row('Aylık', sv.monthly) + row('Yıllık', sv.yearly);
+  $('cost-method').textContent = `Yöntem: ${pi.method}. Pilot: ${pi.containers_static} konteynerlik statik tur vs ${pi.containers_dynamic} konteynerlik dinamik tur. CO₂: ${nf(s.inputs.co2_kg_per_l, 2)} kg/L dizel.`;
+  $('b2g-body').innerHTML = `
+    <tr><td>Aylık abonelik (filo + QR konteyner)</td><td class="r num"><b>${tl(b.saas_monthly_tl)}</b></td></tr>
+    <tr><td>Yıllık abonelik (EcoRoute B2G geliri)</td><td class="r num"><b>${tl(b.saas_yearly_tl)}</b></td></tr>
+    <tr><td>Belediye yıllık yakıt tasarrufu</td><td class="r num">${tl(sv.yearly.tl_saved)}</td></tr>
+    <tr><td>Belediye net kazancı / ay</td><td class="r num">${pill([tl(b.municipality_net_monthly_tl), b.municipality_net_monthly_tl >= 0 ? 'ok' : 'crit'])}</td></tr>
+    <tr><td>Belediye net kazancı / yıl</td><td class="r num">${pill([tl(b.municipality_net_yearly_tl), b.municipality_net_yearly_tl >= 0 ? 'ok' : 'crit'])}</td></tr>
+    <tr><td>EcoRoute aylık gideri (altyapı)</td><td class="r num">${tl(co.infra_tl_month)}</td></tr>
+    <tr><td>EcoRoute aylık kârı (abonelik − altyapı)</td><td class="r num">${pill([tl(co.operator_profit_tl_month), co.operator_profit_tl_month >= 0 ? 'ok' : 'crit'])}</td></tr>
+    <tr><td>Geliştirme maliyetinin geri dönüşü</td><td class="r num"><b>${co.breakeven_months != null ? nf(co.breakeven_months, 1) + ' ay' : '—'}</b></td></tr>
+    <tr><td>Geri dönüş çarpanı (tasarruf ÷ abonelik)</td><td class="r num"><b>${b.roi_multiple != null ? nf(b.roi_multiple, 2) + '×' : '—'}</b></td></tr>`;
+}
+
+/* ================================================================ sayfa 4 */
+let qrRendered = '';
+async function loadQrBase() {
+  const box = $('qr-base-info');
+  try {
+    const r = await fetch('/api/qr-base').then(x => x.json());
+    const url = esc(r.base_url) + 'qr/BUCA-001';
+    let html = `<b>QR kodları şu adresi açar:</b> <code class="num">${url}</code>`;
+    if (r.mode === 'lan') {
+      html += `<p class="note" style="margin-top:6px">Telefon ile bu bilgisayar <b>aynı Wi-Fi</b> ağında olmalı ve sunucu <code>uvicorn app.main:app --host 0.0.0.0 --port 8000</code> ile başlatılmış olmalı. Okul ağları cihazlar arası bağlantıyı engelliyorsa telefonun kişisel erişim noktasını kullanın veya Render adresinden açın.</p>`;
+    } else if (r.mode === 'loopback') {
+      html += `<p class="note" style="margin-top:6px;color:var(--crit)">Bu adres yalnızca bu bilgisayarda çalışır; telefon açamaz. Bilgisayarı Wi-Fi'ye bağlayın veya <code>.env</code> içinde <code>PUBLIC_BASE_URL</code> tanımlayın.</p>`;
+    }
+    box.innerHTML = html; box.style.display = '';
+  } catch (e) { box.style.display = 'none'; }
+}
+function renderQr() {
+  loadQrBase();
+  if (!state) return;
+  const sig = state.containers.map(c => c.code).join(',');
+  if (sig === qrRendered) return;
+  qrRendered = sig;
+  $('qr-grid').innerHTML = state.containers.map(c => {
+    const code = encodeURIComponent(c.code);
+    return `<div class="qr-card">
+      <div class="plate"><img src="/api/containers/${code}/qr-image?v=${Date.now()}" alt="${esc(c.code)} QR kodu" loading="lazy"></div>
+      <b>${esc(c.code)}</b><span>${esc(c.neighborhood)} · ${esc(c.street)}</span>
+      <div class="acts">
+        <a class="btn ghost" href="/api/containers/${code}/qr-image?download=true" download="${esc(c.code)}-qr.png">⬇ QR PNG İndir</a>
+        <a class="btn" href="/qr/${code}" target="_blank" rel="noopener">📱 /qr/${esc(c.code)}</a>
+      </div></div>`;
+  }).join('');
+}
+async function loadStaff() {
+  try {
+    const rows = await api('/api/staff');
+    staffCache = rows;
+    $('staff-act-head').textContent = isAdmin() ? 'İşlem' : '';
+    $('staff-hint').textContent = isAdmin() ? 'Sürücüye kamyon atayın, rol verin veya hesabı durdurun' : 'Yeni kayıtlar Sürücü olarak açılır';
+    $('staff-body').innerHTML = rows.map(u => {
+      const self = me && u.id === me.id;
+      const acts = isAdmin() && !self ? `<div class="staff-actions">
+          <button class="btn ghost sm" data-act="role" data-id="${u.id}" data-v="${u.role === 'admin' ? 'operator' : 'admin'}" type="button">${u.role === 'admin' ? 'Sürücü yap' : 'Yönetici yap'}</button>
+          <button class="btn ghost sm" data-act="active" data-id="${u.id}" data-v="${u.is_active ? '0' : '1'}" type="button">${u.is_active ? 'Durdur' : 'Etkinleştir'}</button></div>` : (self ? '<span style="color:var(--muted);font-size:12px">siz</span>' : '');
+      return `<tr><td><b>${esc(u.full_name)}</b></td><td>${esc(u.email)}</td><td>${esc(u.department)}</td>
+        <td>${pill([u.role === 'admin' ? 'Yönetici' : 'Sürücü', u.role === 'admin' ? 'info' : 'mute'])}</td>
+        <td>${u.role === 'admin' ? '<span style="color:var(--muted)">—</span>' : `<select class="truck-sel" data-id="${u.id}">${['<option value="0">Atanmadı</option>'].concat((state ? state.trucks : []).map(t => `<option value="${t.id}" ${u.truck_id === t.id ? 'selected' : ''}>${esc(t.plate)}</option>`)).join('')}</select>`}</td>
+        <td>${pill(u.is_active ? ['Etkin', 'ok'] : ['Durduruldu', 'crit'])}</td>
+        <td>${fmtTime(u.created_at)}</td><td>${fmtTime(u.last_login_at)}</td><td class="r">${acts}</td></tr>`;
+    }).join('');
+    document.querySelectorAll('#staff-body .truck-sel').forEach(sel => sel.onchange = async () => {
+      try { await api('/api/staff/' + sel.dataset.id, { method: 'PATCH', body: JSON.stringify({ truck_id: Number(sel.value) }) }); toast('Kamyon ataması kaydedildi'); }
+      catch (e) { toast(e.message); loadStaff(); }
+    });
+    document.querySelectorAll('#staff-body button[data-act]').forEach(b => b.onclick = async () => {
+      const body = b.dataset.act === 'role' ? { role: b.dataset.v } : { is_active: b.dataset.v === '1' };
+      try { await api('/api/staff/' + b.dataset.id, { method: 'PATCH', body: JSON.stringify(body) }); toast('Personel güncellendi'); loadStaff(); }
+      catch (e) { toast(e.message); }
+    });
+  } catch (e) { $('staff-body').innerHTML = `<tr><td colspan="9" class="empty">${esc(e.message)}</td></tr>`; }
+}
+
+/* ================================================================ filo & personel (yönetici) */
+let staffCache = [], pendingSig = null, lastPendingCount = null;
+const truckOptions = sel => ['<option value="0">Kamyon seçin…</option>'].concat((state ? state.trucks : [])
+  .filter(t => t.status !== 'OUT_OF_SERVICE').map(t => `<option value="${t.id}" ${sel === t.id ? 'selected' : ''}>${esc(t.plate)}${t.driver ? ' · ' + esc(t.driver) : ''}</option>`)).join('');
+async function assignTruck(staffId, truckId) {
+  await api('/api/staff/' + staffId, { method: 'PATCH', body: JSON.stringify({ truck_id: Number(truckId) }) });
+  toast(Number(truckId) ? 'Kamyon atandı' : 'Kamyon ataması kaldırıldı');
+  await refreshStaff(true); await refresh();
+  if (currentPage === 'fleet') loadFleet();
+}
+function renderNewStaff() {
+  const pending = staffCache.filter(u => u.role !== 'admin' && u.is_active && !u.truck_id);
+  const sig = pending.map(u => u.id).join(',') + '|' + (state ? state.trucks.length : 0);
+  const rb = $('rail-staff'); rb.textContent = pending.length || ''; rb.style.display = pending.length ? 'flex' : 'none';
+  if (lastPendingCount !== null && pending.length > lastPendingCount) {
+    const n = pending[pending.length - 1];
+    toast(`👷 Yeni personel kaydı: ${n.full_name} — kamyon atayın`, 6000); beep();
+  }
+  lastPendingCount = pending.length;
+  if (sig === pendingSig) return;
+  pendingSig = sig;
+  const html = pending.length ? `<h3>👷 Yeni personel · kamyon bekliyor <small>${pending.length} kişi</small></h3>` + pending.map(u => `
+      <div class="ns-item"><div class="meta"><b>${esc(u.full_name)}</b><span>${esc(u.email)} · ${esc(u.department)} · kayıt ${fmtTime(u.created_at)}</span></div>
+        <select class="truck-sel ns-sel" data-id="${u.id}">${truckOptions(null)}</select></div>`).join('') : '';
+  ['ov-new-staff', 'fleet-new-staff'].forEach(id => { $(id).innerHTML = html; $(id).style.display = pending.length ? '' : 'none'; });
+  document.querySelectorAll('.ns-sel').forEach(sel => sel.onchange = () => { if (Number(sel.value)) assignTruck(sel.dataset.id, sel.value).catch(e => toast(e.message)); });
+}
+async function refreshStaff(force) {
+  if (!isAdmin()) return;
+  try { staffCache = await api('/api/staff'); } catch (e) { return; }
+  if (force) pendingSig = null;
+  renderNewStaff();
+}
+function loadFleet() {
+  loadStaff();
+  renderTrucks();
+  renderContainers(true);
+}
+let editingTruck = null;
+function renderTrucks() {
+  if (!state) return;
+  const ts = state.trucks, k = state.kpis;
+  $('fleet-summary').textContent = `${ts.length} araç · ${k.trucks_available} müsait · ${k.trucks_en_route} görevde · ${k.trucks_out || 0} bakımda`;
+  $('truck-body').innerHTML = ts.map(t => {
+    const ed = editingTruck === t.id;
+    return `<tr>
+      <td class="num">${esc(t.code)}</td>
+      <td>${ed ? `<input class="row-input" id="ed-plate" value="${esc(t.plate)}">` : `<b>${esc(t.plate)}</b>`}</td>
+      <td>${t.driver ? esc(t.driver) : '<span style="color:var(--muted)">Atanmadı</span>'}</td>
+      <td>${pill(TRUCK_TR[t.status] || [t.status, 'mute'])}</td>
+      <td class="r num">%${nf(t.load_pct)}</td>
+      <td class="r num">${ed ? `<input class="row-input" id="ed-cap" type="number" value="${t.capacity_kg}" style="width:90px">` : nf(t.capacity_kg) + ' kg'}</td>
+      <td class="r"><div class="staff-actions">${ed
+        ? `<button class="btn sm" data-tact="save" data-id="${t.id}" type="button">Kaydet</button><button class="btn ghost sm" data-tact="cancel" type="button">İptal</button>`
+        : `<button class="btn ghost sm" data-tact="edit" data-id="${t.id}" type="button">Düzenle</button>${t.status === 'OUT_OF_SERVICE'
+            ? `<button class="btn ghost sm" data-tact="on" data-id="${t.id}" type="button">Hizmete al</button>`
+            : `<button class="btn ghost sm" data-tact="off" data-id="${t.id}" type="button" ${t.status === 'EN_ROUTE' ? 'disabled title="Görevdeki araç bakıma alınamaz"' : ''}>Bakıma al</button>`}`}</div></td></tr>`;
+  }).join('');
+  document.querySelectorAll('#truck-body button[data-tact]').forEach(b => b.onclick = async () => {
+    const id = Number(b.dataset.id), act = b.dataset.tact;
+    if (act === 'edit') { editingTruck = id; renderTrucks(); return; }
+    if (act === 'cancel') { editingTruck = null; renderTrucks(); return; }
+    const body = act === 'save' ? { plate: $('ed-plate').value, capacity_kg: Number($('ed-cap').value) } : { in_service: act === 'on' };
+    try {
+      await api('/api/trucks/' + id, { method: 'PATCH', body: JSON.stringify(body) });
+      editingTruck = null; toast(act === 'save' ? 'Araç güncellendi' : act === 'on' ? 'Araç hizmete alındı' : 'Araç bakıma alındı');
+      await refresh(); renderTrucks();
+    } catch (e) { toast(e.message); }
+  });
+}
+$('form-truck').onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const t = await api('/api/trucks', { method: 'POST', body: JSON.stringify({ plate: $('t-plate').value, capacity_kg: Number($('t-cap').value) }) });
+    $('t-plate').value = ''; toast(`${t.plate} filoya eklendi (${t.code})`);
+    await refresh(); renderTrucks(); pendingSig = null; renderNewStaff();
+  } catch (err) { toast(err.message); }
+};
+let contSig = '';
+function renderContainers(force) {
+  if (!state) return;
+  const sig = state.containers.map(c => c.code + c.status + c.fill_level).join('|');
+  if (!force && sig === contSig) return;
+  if (!force && document.querySelector('#cont-body [data-armed]')) return;
+  contSig = sig;
+  const src = { osm: 'OpenStreetMap', fallback: 'Pilot veri', manual: 'Yönetici' };
+  $('cont-body').innerHTML = state.containers.map(c => `<tr>
+    <td><b>${esc(c.code)}</b></td><td>${esc(c.neighborhood)}</td><td>${esc(c.street)}</td>
+    <td>${pill(STATUS_TR[c.status] || [c.status, 'mute'])}</td><td class="r num">%${c.fill_level}</td>
+    <td>${esc(src[c.source] || c.source)}</td>
+    <td class="r"><button class="btn ghost sm" data-del="${esc(c.code)}" type="button">Kaldır</button></td></tr>`).join('');
+}
+async function deleteContainer(code) {
+  try {
+    const r = await api('/api/containers/' + encodeURIComponent(code), { method: 'DELETE' });
+    toast(r.message); if (map) map.closePopup(); qrRendered = ''; await refresh(); renderContainers(true);
+  } catch (e) { toast(e.message); }
+}
+// kaldırma: haritadaki açılır pencere ve tablo için iki aşamalı onay
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-del]');
+  if (!b || !isAdmin()) return;
+  if (!b.dataset.armed) { b.dataset.armed = '1'; const old = b.textContent; b.textContent = 'Emin misiniz? Tekrar tıklayın'; setTimeout(() => { delete b.dataset.armed; b.textContent = old; }, 3000); return; }
+  deleteContainer(b.dataset.del);
+});
+// haritadan konteyner ekleme
+let picking = false, pickMarker = null, pickPos = null;
+function stopPicking() {
+  picking = false; $('add-cont').classList.remove('show'); $('map').classList.remove('picking');
+  if (pickMarker && map) { map.removeLayer(pickMarker); pickMarker = null; }
+  pickPos = null; $('c-save').disabled = true; $('add-cont-hint').textContent = 'Haritada konteynerin konumuna tıklayın.';
+}
+$('btn-add-cont').onclick = () => {
+  if (!map) return;
+  picking = true; $('add-cont').classList.add('show'); $('map').classList.add('picking');
+  toast('Konteyner konumunu seçmek için haritaya tıklayın', 3500);
+};
+$('c-cancel').onclick = stopPicking;
+$('form-cont').onsubmit = async e => {
+  e.preventDefault();
+  if (!pickPos) return;
+  try {
+    const c = await api('/api/containers', { method: 'POST', body: JSON.stringify({ neighborhood: $('c-hood').value, street: $('c-street').value, lat: pickPos.lat, lon: pickPos.lng }) });
+    toast(`${c.code} eklendi · QR kodu hazır`); $('c-hood').value = ''; $('c-street').value = '';
+    stopPicking(); qrRendered = ''; await refresh();
+  } catch (err) { toast(err.message); }
+};
+
+/* ================================================================ canlı veri */
+let lastUrgent = null;
+async function refresh() {
+  try {
+    state = await api('/api/state');
+    stateAt = performance.now();
+    if (isAdmin() && lastUrgent !== null && state.kpis.containers_urgent > lastUrgent && currentPage !== 'map') {
+      const q = state.queue[0];
+      if (q && q.status === 'FULL_URGENT') toast(`🚨 Yeni QR ihbarı: ${q.code} 1. sıraya alındı`);
+    }
+    lastUrgent = state.kpis.containers_urgent;
+    if (isAdmin()) { renderOverview(); await refreshStaff(false); if (currentPage === 'fleet' && editingTruck === null) { renderTrucks(); renderContainers(); } }
+    else await refreshDriver();
+    syncAnims();
+    renderMap();
+    if (currentPage === 'qr') renderQr();
+  } catch (e) { console.warn(e); }
+}
+
+async function start(user) {
+  $('auth').classList.add('hidden'); $('shell').classList.remove('hidden');
+  me = user; settingsLoaded = false;
+  $('me-name').textContent = user ? user.full_name : '—';
+  $('me-role').textContent = user && user.role === 'admin' ? 'Yönetici' : 'Personel (Sürücü)';
+  applyRoleUI();
+  showPage(isAdmin() ? 'overview' : 'driver');
+  $('me-avatar').textContent = user ? user.full_name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toLocaleUpperCase('tr-TR')).join('') : '—';
+  await refresh();
+  clearInterval(pollTimer);
+  pollTimer = setInterval(refresh, 3000);
+}
+
+(async function boot() {
+  if (!store.get()) return;
+  try { const me = await api('/api/auth/me'); start(me); } catch (e) { logout(); }
+})();
+})();
+</script>
+</body>
+</html>

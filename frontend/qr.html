@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f2a44">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap">
+<title>EcoRoute · Konteyner Bildir</title>
+<style>
+  :root{--bg:#e6ebf2;--surface:#e9eef5;--ink:#2b3445;--muted:#7a8599;--light:#fff;--dark:#c3cbd8;
+        --raise:8px 8px 18px var(--dark),-8px -8px 18px var(--light);--inset:inset 4px 4px 9px var(--dark),inset -4px -4px 9px var(--light);
+        --ok:#22a05b;--warn:#e6b400;--red:#e0453a;--red-dark:#b3261e;--accent:#ff7a1a;--accent-2:#ffa04d;--navy:#1f2a44;--navy-2:#2f3d5e;--navy-rgb:31,42,68}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:"Poppins",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);
+       display:flex;flex-direction:column;min-height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);-webkit-font-smoothing:antialiased}
+  header{margin:14px 16px 0;padding:12px 16px;display:flex;align-items:center;gap:12px;background:linear-gradient(145deg,var(--navy-2),var(--navy));color:#fff;border-radius:20px;box-shadow:8px 8px 18px rgba(var(--navy-rgb),.3),-8px -8px 18px var(--light)}
+  header small{color:rgba(255,255,255,.7)!important}
+  header .logo{width:40px;height:40px;border-radius:13px;background:linear-gradient(145deg,var(--accent-2),var(--accent));color:#fff;display:grid;place-items:center;font-size:19px;box-shadow:4px 4px 9px var(--dark),-4px -4px 9px var(--light)}
+  header b{font-size:16px}
+  header small{display:block;color:var(--muted);font-size:12px}
+  main{flex:1;display:flex;flex-direction:column;align-items:center;padding:24px 18px 28px;gap:26px;max-width:480px;width:100%;margin:0 auto}
+  .card{background:var(--surface);border-radius:24px;padding:20px 22px;width:100%;text-align:center;box-shadow:var(--raise)}
+  .code{font-size:34px;font-weight:800;letter-spacing:1px;color:var(--navy);font-variant-numeric:tabular-nums}
+  .hood{margin-top:4px;font-size:17px;font-weight:600}
+  .street{color:var(--muted);font-size:14px;margin-top:2px}
+  .badge{display:inline-flex;align-items:center;gap:7px;margin-top:14px;padding:6px 14px;border-radius:999px;font-size:13px;font-weight:600;background:var(--bg);color:#167043;box-shadow:var(--inset)}
+  .badge.warn{color:#7a5600}.badge.urgent{color:var(--red-dark)}
+  .badge i{width:8px;height:8px;border-radius:50%;background:currentColor;display:inline-block}
+  .ring{padding:18px;border-radius:50%;background:var(--bg);box-shadow:var(--inset)}
+  .btn-full{width:min(70vw,270px);aspect-ratio:1;border-radius:50%;border:none;cursor:pointer;
+            background:radial-gradient(circle at 35% 30%,#ff7b6f,var(--red) 58%,var(--red-dark));color:#fff;
+            font-size:54px;font-weight:800;letter-spacing:2px;font-family:inherit;
+            box-shadow:10px 10px 22px rgba(179,38,30,.35),-8px -8px 18px var(--light),inset 0 -6px 14px rgba(0,0,0,.15);
+            transition:transform .1s,box-shadow .1s;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+  .btn-full small{font-size:14px;font-weight:600;letter-spacing:0;opacity:.95}
+  .btn-full:active{transform:scale(.97);box-shadow:inset 6px 6px 14px rgba(0,0,0,.3),inset -4px -4px 10px rgba(255,255,255,.15)}
+  .btn-full:disabled{background:radial-gradient(circle at 35% 30%,#4fd08a,var(--ok) 58%,#167043);box-shadow:10px 10px 22px rgba(22,112,67,.3),-8px -8px 18px var(--light);cursor:default}
+  .hint{color:var(--muted);font-size:14px;text-align:center;line-height:1.5}
+  .result{display:none;text-align:left}
+  .result.show{display:block}
+  .result h3{font-size:18px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .result .row{display:flex;justify-content:space-between;padding:10px 12px;margin-top:8px;font-size:15px;background:var(--bg);border-radius:12px;box-shadow:var(--inset)}
+  .result .row b{font-variant-numeric:tabular-nums}
+  .error{color:var(--red-dark);font-weight:600}
+  .spinner{width:30px;height:30px;border:3px solid var(--dark);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;margin:20px auto}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  footer{text-align:center;color:var(--muted);font-size:12px;padding:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">♻</div>
+  <div><b>EcoRoute · Buca</b><small>İzmir Büyükşehir Belediyesi — Vatandaş Bildirimi</small></div>
+</header>
+
+<main id="app">
+  <div class="spinner" aria-label="Yükleniyor"></div>
+</main>
+
+<footer>Kayıt veya giriş gerekmez · Bildiriminiz anonimdir</footer>
+
+<script>
+(function () {
+  // Panelde seçilen tema (aynı tarayıcıda) varsa uygula; vatandaş telefonlarında varsayılan turuncu-lacivert
+  try {
+    const t = JSON.parse(localStorage.getItem('ecoroute-theme') || '{}');
+    const A = { mandalina: ['#ff6b2c', '#ff9259'], kehribar: ['#ff9500', '#ffb547'], mavi: ['#3b6ff5', '#5b8cff'], mor: ['#7c4dff', '#9d7bff'] };
+    const B = { petrol: ['#0f3d4c', '#1d5566', '15,61,76'], orman: ['#14402f', '#1f5a43', '20,64,47'], antrasit: ['#2b2d33', '#41444d', '43,45,51'] };
+    const r = document.documentElement.style;
+    if (A[t.accent]) { r.setProperty('--accent', A[t.accent][0]); r.setProperty('--accent-2', A[t.accent][1]); }
+    if (B[t.base]) { r.setProperty('--navy', B[t.base][0]); r.setProperty('--navy-2', B[t.base][1]); r.setProperty('--navy-rgb', B[t.base][2]); }
+  } catch (e) {}
+  const code = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '').toUpperCase();
+  const app = document.getElementById('app');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const statusBadge = st => st === 'FULL_URGENT'
+    ? '<span class="badge urgent"><i></i>DOLU bildirildi · ekip yolda</span>'
+    : st === 'WARNING' ? '<span class="badge warn"><i></i>Dolmak üzere</span>'
+    : '<span class="badge"><i></i>Normal</span>';
+
+  function storageGet(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+  function storageSet(k,v){ try { localStorage.setItem(k,v); } catch(e){} }
+
+  async function load() {
+    try {
+      const r = await fetch('/api/qr/' + encodeURIComponent(code));
+      if (!r.ok) throw new Error(r.status === 404 ? 'Bu QR koduna ait konteyner bulunamadı.' : 'Sunucuya ulaşılamadı.');
+      render(await r.json());
+    } catch (e) {
+      app.innerHTML = '<div class="card"><p class="error">' + esc(e.message) + '</p><p class="hint" style="margin-top:8px">Kod: ' + esc(code) + '</p></div>';
+    }
+  }
+
+  function render(c) {
+    app.innerHTML = `
+      <div class="card">
+        <div class="code">${esc(c.code)}</div>
+        <div class="hood">${esc(c.neighborhood)}</div>
+        <div class="street">${esc(c.street)}</div>
+        <div id="badge">${statusBadge(c.status)}</div>
+      </div>
+      <div class="ring"><button class="btn-full" id="btn" aria-label="Konteyner dolu bildir">DOLU<small>Bildirmek için dokunun</small></button></div>
+      <p class="hint" id="hint">Konteyner taşıyorsa butona bir kez dokunmanız yeterli.<br>En yakın çöp kamyonu otomatik yönlendirilir.</p>
+      <div class="card result" id="result"></div>`;
+    const btn = document.getElementById('btn');
+    const last = Number(storageGet('ecoroute-report-' + c.code) || 0);
+    if (c.status === 'FULL_URGENT' && Date.now() - last < 30 * 60 * 1000) markSent(btn);
+    btn.addEventListener('click', () => report(btn));
+  }
+
+  function markSent(btn) {
+    btn.disabled = true;
+    btn.innerHTML = '✓<small>Bildirildi</small>';
+    btn.style.fontSize = '72px';
+  }
+
+  async function report(btn) {
+    btn.disabled = true;
+    btn.innerHTML = '…<small>Gönderiliyor</small>';
+    try {
+      const r = await fetch('/api/qr/' + encodeURIComponent(code) + '/report-full', { method: 'POST' });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.detail || 'Bildirim gönderilemedi');
+      storageSet('ecoroute-report-' + code, String(Date.now()));
+      if (navigator.vibrate) navigator.vibrate(120);
+      markSent(btn);
+      document.getElementById('badge').innerHTML = statusBadge('FULL_URGENT');
+      document.getElementById('hint').textContent = data.message;
+      const res = document.getElementById('result');
+      res.innerHTML = `
+        <h3>✅ Teşekkürler!</h3>
+        <div class="row"><span>Kuyruk sırası</span><b>${data.queue_position}.</b></div>
+        ${data.truck_plate ? `<div class="row"><span>Yönlendirilen kamyon</span><b>${esc(data.truck_plate)}</b></div>` : ''}
+        ${data.distance_km != null ? `<div class="row"><span>Kalan mesafe</span><b>${data.distance_km.toLocaleString('tr-TR')} km</b></div>` : ''}
+        ${data.eta_min != null ? `<div class="row"><span>Tahmini varış</span><b>~${Math.max(1, Math.round(data.eta_min))} dk</b></div>` : ''}`;
+      res.classList.add('show');
+    } catch (e) {
+      btn.disabled = false;
+      btn.innerHTML = 'DOLU<small>Tekrar deneyin</small>';
+      document.getElementById('hint').innerHTML = '<span class="error">' + esc(e.message) + '</span>';
+    }
+  }
+
+  load();
+})();
+</script>
+</body>
+</html>

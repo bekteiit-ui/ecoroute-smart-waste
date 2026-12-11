@@ -1,0 +1,3 @@
+-r requirements.txt
+# Sistemde Microsoft "ODBC Driver 18 for SQL Server" kurulu olmalıdır.
+pyodbc>=5.1

@@ -1,0 +1,30 @@
+Summary,Issue Type,Description,Labels,Story Points
+"GitHub deposu, main/develop dalları ve dal koruma",Task,"Sahip: Lider. Sprint 1",sprint1,1
+"Jira panosu, epic'ler ve Sprint 1 görevleri",Task,"Sahip: Lider. Sprint 1",sprint1,1
+"Yerel kurulum ve README doğrulaması (3 bilgisayar)",Task,"Sahip: Herkes. Sprint 1",sprint1,2
+"SQLAlchemy modelleri ve SQLite fallback incelemesi",Story,"Sahip: Bek. Epic: Altyapı. Sprint 1",sprint1,3
+"Supabase/Neon bağlantısı (DATABASE_URL)",Story,"Sahip: Bek. Epic: Altyapı. Sprint 1",sprint1,2
+"JWT giriş/kayıt ve belediye e-posta kısıtı",Story,"Sahip: Bek. Epic: Altyapı. Sprint 1",sprint1,3
+"Overpass ile Buca konteynerleri ve yedek veri",Story,"Sahip: Hasan. Epic: Rota. Sprint 1",sprint1,3
+"QR vatandaş ekranı mobil test",Story,"Sahip: Arman. Epic: Arayüz. Sprint 1",sprint1,2
+"GitHub Actions CI",Task,"Sahip: Hasan. Sprint 1",sprint1,1
+"OSRM route entegrasyonu ve yedek rota",Story,"Sahip: Hasan. Epic: Rota. Sprint 2",sprint2,3
+"OSRM table + 2-Opt durak sıralaması",Story,"Sahip: Hasan. Epic: Rota. Sprint 2",sprint2,5
+"En yakın müsait kamyon ve kuyrukta 1. sıra",Story,"Sahip: Hasan. Epic: Rota. Sprint 2",sprint2,3
+"Tüm kamyonlar görevdeyken yeniden yönlendirme",Story,"Sahip: Hasan. Epic: Rota. Sprint 2",sprint2,3
+"Leaflet harita: konteyner renkleri ve tesis ikonu",Story,"Sahip: Arman. Epic: Arayüz. Sprint 2",sprint2,3
+"Çizgi film kamyon ikonu ve rota animasyonu",Story,"Sahip: Arman. Epic: Arayüz. Sprint 2",sprint2,5
+"Konteyner başına benzersiz QR PNG ucu",Story,"Sahip: Bek. Epic: Altyapı. Sprint 2",sprint2,2
+"Dispatch kayıtları ve durum API'si",Story,"Sahip: Bek. Epic: Altyapı. Sprint 2",sprint2,3
+"Operasyon özeti sayfası (KPI, filo, kuyruk)",Story,"Sahip: Arman. Epic: Arayüz. Sprint 3",sprint3,3
+"QR kodları ve personel sayfası",Story,"Sahip: Arman. Epic: Arayüz. Sprint 3",sprint3,2
+"MS SQL Server ile uçtan uca test",Story,"Sahip: Bek. Epic: Altyapı. Sprint 3",sprint3,5
+"API testleri (dispatch, QR, yetki)",Task,"Sahip: Hasan. Sprint 3",sprint3,3
+"Ara sunum slaytları ve demo senaryosu",Task,"Sahip: Herkes. Sprint 3",sprint3,3
+"Yapay zeka kullanım kaydını güncelleme",Task,"Sahip: Herkes. Sprint 3",sprint3,1
+"Maliyet sayfası: gider kalemleri, tasarruf, B2G",Story,"Sahip: Arman. Epic: İş modeli. Sprint 4",sprint4,3
+"Fiyat ve kur güncellemesi",Task,"Sahip: Bek. Sprint 4",sprint4,1
+"Temkinli/iyimser senaryo karşılaştırması",Task,"Sahip: Hasan. Sprint 4",sprint4,2
+"Rubriğe göre eksik kontrolü",Task,"Sahip: Lider. Sprint 4",sprint4,2
+"PROJE_DOKUMANI.md son hali",Task,"Sahip: Arman. Sprint 4",sprint4,3
+"Final sunumu ve prova",Task,"Sahip: Herkes. Sprint 4",sprint4,3

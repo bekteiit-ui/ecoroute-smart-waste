@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.env
+ecoroute.db
+.venv/
+test_ecoroute.db
+.pytest_cache/
