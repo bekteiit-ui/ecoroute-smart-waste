@@ -36,7 +36,27 @@ def _normalize_url(raw: str | None) -> str:
     # Heroku/Render/Supabase bazen 'postgres://' verir; SQLAlchemy 2 'postgresql://' ister.
     if url.startswith("postgres://"):
         url = "postgresql://" + url[len("postgres://"):]
-    return url
+    return _quote_password(url)
+
+
+def _quote_password(url: str) -> str:
+    """Şifrede @ # / ? gibi karakterler varsa URL'yi bozmasın diye şifreyi kodlar."""
+    from urllib.parse import quote, unquote
+    if "://" not in url or url.startswith("sqlite"):
+        return url
+    scheme, rest = url.split("://", 1)
+    if "@" not in rest:
+        return url
+    creds, host = rest.rsplit("@", 1)
+    if ":" not in creds:
+        return url
+    user, pwd = creds.split(":", 1)
+    return f"{scheme}://{user}:{quote(unquote(pwd), safe='')}@{host}"
+
+
+def _safe(exc: Exception) -> str:
+    """Hata mesajını şifre sızdırmayacak şekilde kısaltır."""
+    return type(exc).__name__
 
 
 DATABASE_URL = _normalize_url(os.getenv("DATABASE_URL"))
@@ -61,7 +81,7 @@ def _make_engine(url: str):
 try:
     engine = _make_engine(DATABASE_URL)
 except Exception as exc:  # Sürücü eksikse (ör. pyodbc) yerelde çökme yerine SQLite'a düş
-    log.error("Veritabanı motoru oluşturulamadı (%s). SQLite fallback devrede.", exc)
+    log.error("Veritabanı motoru oluşturulamadı (%s). DATABASE_URL'yi kontrol edin. SQLite fallback devrede.", _safe(exc))
     DATABASE_URL = SQLITE_FALLBACK_URL
     IS_SQLITE, IS_MSSQL = True, False
     engine = _make_engine(DATABASE_URL)
@@ -91,7 +111,7 @@ def init_db() -> None:
     except Exception as exc:
         if IS_SQLITE:
             raise
-        log.error("Uzak veritabanına bağlanılamadı (%s). Yerel SQLite fallback'e geçiliyor.", exc)
+        log.error("Uzak veritabanına bağlanılamadı (%s). Yerel SQLite fallback'e geçiliyor.", _safe(exc))
         DATABASE_URL = SQLITE_FALLBACK_URL
         IS_SQLITE, IS_MSSQL = True, False
         engine = _make_engine(DATABASE_URL)
