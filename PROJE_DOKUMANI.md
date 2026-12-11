@@ -1,7 +1,7 @@
 # EcoRoute — Akıllı Atık Toplama ve Dinamik Rota Optimizasyonu
 
 **Ders:** Programlama II · **Kurum:** İzmir Büyükşehir Belediyesi / Buca Belediyesi (pilot bölge: Buca)
-**Ekip:** Bek · Hasan · Arman · **Proje lideri (Jira yöneticisi):** _ekip tarafından yazılacak_
+**Ekip:** Bekteiit (Lider)· Hasan · Arman · **Proje lideri (Jira yöneticisi Bekteiit):**
 **Depo:** `github.com/<kullanici>/ecoroute-smart-waste` · **Çalıştırma:** `uvicorn app.main:app --reload`
 
 ---
