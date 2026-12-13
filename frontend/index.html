@@ -275,6 +275,24 @@ body.rail-collapsed .theme-pop{left:104px}
 .depot-badge{position:absolute;top:-8px;right:-10px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--ok);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;border:2px solid #fff}
 #map.picking{cursor:crosshair}
 .pop .del{display:block;width:100%;margin-top:6px;border:none;background:var(--bg);box-shadow:var(--raise-sm);border-radius:10px;padding:7px;font-weight:600;color:var(--crit)}
+
+/* ---------- Şifre / mod ---------- */
+.link-btn{display:block;margin:12px auto 0;border:none;background:none;color:var(--accent-ink);font-weight:600;font-size:13px;text-decoration:underline}
+.modal{position:fixed;inset:0;z-index:4000;background:rgba(20,28,45,.45);display:none;align-items:center;justify-content:center;padding:16px}
+.modal.show{display:flex}
+.modal-card{background:var(--surface);border-radius:24px;padding:26px;width:100%;max-width:400px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal-card h3{font-size:18px;color:var(--navy);margin-bottom:6px}
+.modal-card .sub{color:var(--muted);font-size:13px;margin-bottom:14px}
+.tmp-pass{font-size:26px;font-weight:800;letter-spacing:2px;text-align:center;padding:14px;border-radius:14px;background:var(--bg);box-shadow:var(--inset);margin:8px 0;color:var(--navy);user-select:all}
+.warn-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-left:5px solid var(--crit)}
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:700px){.mode-grid{grid-template-columns:1fr}}
+.mode-opt{text-align:left;border:none;background:var(--surface);border-radius:16px;padding:14px 16px;box-shadow:var(--raise-sm);display:flex;flex-direction:column;gap:4px}
+.mode-opt span{color:var(--muted);font-size:12.5px}
+.mode-opt.on{box-shadow:var(--inset);outline:2px solid var(--accent)}
+.gps-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0;padding:10px 12px;border-radius:12px;background:var(--bg);box-shadow:var(--inset-sm);font-size:13px}
+.gps-dot{width:10px;height:10px;border-radius:50%;background:#9aa6b8}
+.gps-dot.on{background:var(--ok);animation:pulse 1.6s infinite}
 </style>
 </head>
 <body>
@@ -289,10 +307,16 @@ body.rail-collapsed .theme-pop{left:104px}
       <button id="tab-register" type="button">Personel Kaydı</button>
     </div>
     <form id="form-login" autocomplete="on">
-      <div class="field"><label for="l-email">Kurumsal e-posta</label><input id="l-email" type="email" required value="admin@buca.bel.tr"></div>
-      <div class="field"><label for="l-pass">Şifre</label><input id="l-pass" type="password" required value="Buca2026!"></div>
+      <div class="field"><label for="l-email">Kurumsal e-posta</label><input id="l-email" type="email" required autocomplete="username"></div>
+      <div class="field"><label for="l-pass">Şifre</label><input id="l-pass" type="password" required autocomplete="current-password"></div>
       <button class="btn block" type="submit">Panele Giriş Yap</button>
-      <div class="demo-hint">Demo hesabı: <b>admin@buca.bel.tr</b> / <b>Buca2026!</b></div>
+      <button class="link-btn" type="button" id="btn-forgot">Şifremi unuttum</button>
+    </form>
+    <form id="form-forgot" style="display:none">
+      <p class="sub" style="margin:0 0 12px">Kurumsal e-postanızı yazın. Talebiniz yöneticinize iletilir; yöneticiniz size geçici bir şifre verir, ilk girişte kendi şifrenizi belirlersiniz.</p>
+      <div class="field"><label for="f-email">Kurumsal e-posta</label><input id="f-email" type="email" required></div>
+      <button class="btn block" type="submit">Şifre sıfırlama talebi gönder</button>
+      <button class="link-btn" type="button" id="btn-forgot-back">← Girişe dön</button>
     </form>
     <form id="form-register" style="display:none">
       <div class="field"><label for="r-name">Ad Soyad</label><input id="r-name" required minlength="3"></div>
@@ -314,6 +338,30 @@ body.rail-collapsed .theme-pop{left:104px}
   <h4>Ana koyu renk</h4><p>Başlıklar, koyu kartlar, kullanıcı rozeti</p>
   <div class="row" id="sw-base"></div>
   <p style="margin:0">Seçim bu tarayıcıda hatırlanır.</p>
+</div>
+
+<!-- ================= ŞİFRE PENCERELERİ ================= -->
+<div class="modal" id="pw-modal" role="dialog" aria-modal="true" aria-labelledby="pw-title">
+  <div class="modal-card">
+    <h3 id="pw-title">Şifremi değiştir</h3>
+    <p class="sub" id="pw-sub">Yeni şifreniz en az 8 karakter olmalı.</p>
+    <form id="form-pw">
+      <div class="field"><label for="pw-cur" id="pw-cur-lbl">Mevcut şifre</label><input id="pw-cur" type="password" required autocomplete="current-password"></div>
+      <div class="field"><label for="pw-new">Yeni şifre</label><input id="pw-new" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></div>
+      <div class="field"><label for="pw-new2">Yeni şifre (tekrar)</label><input id="pw-new2" type="password" required minlength="8" maxlength="72" autocomplete="new-password"></div>
+      <div style="display:flex;gap:10px"><button class="btn" type="submit" style="flex:1">Kaydet</button><button class="btn ghost" type="button" id="pw-cancel">Vazgeç</button></div>
+      <div class="msg" id="pw-msg" role="status"></div>
+    </form>
+  </div>
+</div>
+<div class="modal" id="tmp-modal" role="dialog" aria-modal="true">
+  <div class="modal-card">
+    <h3>🔑 Geçici şifre oluşturuldu</h3>
+    <p class="sub" id="tmp-sub"></p>
+    <div class="tmp-pass num" id="tmp-pass"></div>
+    <p class="note">Bu şifre yalnızca şimdi gösterilir. Personele güvenli bir yoldan (yüz yüze veya telefonla) iletin. İlk girişte kendi şifresini belirlemesi istenecek.</p>
+    <div style="display:flex;gap:10px"><button class="btn" type="button" id="tmp-copy" style="flex:1">Kopyala</button><button class="btn ghost" type="button" id="tmp-close">Kapat</button></div>
+  </div>
 </div>
 
 <!-- ================= UYGULAMA ================= -->
@@ -346,6 +394,10 @@ body.rail-collapsed .theme-pop{left:104px}
     </button>
     <div class="spacer"></div>
     <button class="btn danger side-cta" id="side-simulate" data-role="admin" type="button" style="height:auto;padding:12px;justify-content:center;color:#fff">⚠ QR DOLU Simüle Et</button>
+    <button id="btn-pw" aria-label="Şifremi değiştir">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      <span class="lbl">Şifremi Değiştir</span><span class="tip">Şifremi Değiştir</span>
+    </button>
     <button id="btn-theme" aria-label="Tema rengi">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4A5.6 5.6 0 0 0 22 9.8C22 5.5 17.5 2 12 2z"/></svg>
       <span class="lbl">Tema Rengi</span><span class="tip">Tema Rengi</span>
@@ -389,6 +441,10 @@ body.rail-collapsed .theme-pop{left:104px}
           <span class="live-pill"><i></i>Canlı izleme</span>
           <div class="user-chip"><span class="avatar" id="me-avatar">BB</span><div><b id="me-name">—</b><div style="font-size:11.5px" id="me-role">Personel oturumu</div></div></div>
         </div>
+      </div>
+      <div class="card warn-banner" id="ov-default-pw" style="display:none;margin-bottom:20px">
+        <span>⚠️ <b>Varsayılan yönetici şifresini kullanıyorsunuz.</b> Site herkese açık olduğu için hemen değiştirin.</span>
+        <button class="btn sm" type="button" id="btn-pw-now">Şifreyi değiştir</button>
       </div>
       <div class="card new-staff" id="ov-new-staff" style="display:none;margin-bottom:20px"></div>
       <div class="grid kpis">
@@ -515,6 +571,13 @@ body.rail-collapsed .theme-pop{left:104px}
         <div><h2>Filo &amp; Personel</h2><p>Araç ekleyin, bakıma alın · sürücülere kamyon atayın · konteynerleri yönetin</p></div>
       </div>
       <div class="card new-staff" id="fleet-new-staff" style="display:none;margin-bottom:20px"></div>
+      <div class="card" style="margin-bottom:20px">
+        <h3>Çalışma modu <small id="mode-badge"></small></h3>
+        <div class="mode-grid">
+          <button class="mode-opt" type="button" data-mode="1"><b>🎬 Simülasyon (demo)</b><span>Kamyonlar rotada kendiliğinden ilerler, varınca otomatik boşaltır. Sunum ve deneme için.</span></button>
+          <button class="mode-opt" type="button" data-mode="0"><b>🚛 Gerçek saha</b><span>Kamyonun yeri sürücünün telefon konumundan gelir; sürücü her durakta “Boşalttım” ile onaylar.</span></button>
+        </div>
+      </div>
       <div class="card">
         <h3>Çöp Kamyonları <small id="fleet-summary"></small></h3>
         <form class="add-row" id="form-truck">
@@ -549,7 +612,7 @@ const fmtTime = s => s ? new Date(s.endsWith('Z') ? s : s + 'Z').toLocaleString(
 const STATUS_TR = { NORMAL: ['Normal', 'ok'], WARNING: ['≥%75', 'warn'], FULL_URGENT: ['QR DOLU', 'crit'] };
 const TRUCK_TR = { AVAILABLE: ['Boş / Müsait', 'ok'], EN_ROUTE: ['Görevde', 'info'], OUT_OF_SERVICE: ['Bakımda', 'mute'] };
 const DISP_TR = { ACTIVE: ['Yolda', 'info'], COMPLETED: ['Tamamlandı', 'ok'], REROUTED: ['Yeniden yönlendi', 'warn'] };
-const TRIG_TR = { QR_REPORT: 'Vatandaş QR', SIMULATION: 'Simülasyon', REROUTE: 'Yeniden yönlendirme' };
+const TRIG_TR = { QR_REPORT: 'Vatandaş QR', SIMULATION: 'Simülasyon', REROUTE: 'Yeniden yönlendirme', SENSOR: 'Sensör' };
 const pill = ([t, c]) => `<span class="pill ${c}">${esc(t)}</span>`;
 
 let memToken = null;
@@ -564,6 +627,7 @@ async function api(path, opts = {}) {
   if (t) headers.Authorization = 'Bearer ' + t;
   const r = await fetch(path, Object.assign({}, opts, { headers }));
   if (r.status === 401 && !path.startsWith('/api/auth/')) { logout(); throw new Error('Oturum süresi doldu'); }
+  if (r.status === 403 && me && me.must_change_password) { openPw(true); }
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {
     const d = data.detail;
@@ -613,6 +677,7 @@ applyTheme(readTheme());
 function setTab(reg) {
   $('tab-login').classList.toggle('on', !reg); $('tab-register').classList.toggle('on', reg);
   $('form-login').style.display = reg ? 'none' : ''; $('form-register').style.display = reg ? '' : 'none';
+  $('form-forgot').style.display = 'none';
   $('auth-msg').textContent = '';
 }
 $('tab-login').onclick = () => setTab(false);
@@ -625,9 +690,43 @@ $('form-login').onsubmit = async e => {
   try {
     const res = await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ email: $('l-email').value, password: $('l-pass').value }) });
     store.set(res.access_token);
-    start(res.user);
+    $('l-pass').value = '';
+    start(res.user, res.password_is_default);
   } catch (err) { authMsg(err.message); }
 };
+$('btn-forgot').onclick = () => { $('form-login').style.display = 'none'; $('form-forgot').style.display = ''; $('f-email').value = $('l-email').value; $('auth-msg').textContent = ''; };
+$('btn-forgot-back').onclick = () => { $('form-forgot').style.display = 'none'; $('form-login').style.display = ''; };
+$('form-forgot').onsubmit = async e => {
+  e.preventDefault();
+  try { const r = await api('/api/auth/forgot', { method: 'POST', body: JSON.stringify({ email: $('f-email').value }) }); authMsg(r.message, true); }
+  catch (err) { authMsg(err.message); }
+};
+let pwForced = false;
+function openPw(forced) {
+  pwForced = !!forced;
+  $('pw-title').textContent = forced ? 'Yeni şifrenizi belirleyin' : 'Şifremi değiştir';
+  $('pw-sub').textContent = forced ? 'Geçici şifreyle giriş yaptınız. Devam etmek için kendi şifrenizi belirleyin (en az 8 karakter).' : 'Yeni şifreniz en az 8 karakter olmalı.';
+  $('pw-cur-lbl').textContent = forced ? 'Geçici şifre' : 'Mevcut şifre';
+  $('pw-cancel').style.display = forced ? 'none' : '';
+  $('pw-msg').textContent = ''; ['pw-cur', 'pw-new', 'pw-new2'].forEach(id => $(id).value = '');
+  $('pw-modal').classList.add('show');
+}
+$('pw-cancel').onclick = () => $('pw-modal').classList.remove('show');
+$('form-pw').onsubmit = async e => {
+  e.preventDefault();
+  const m = $('pw-msg');
+  if ($('pw-new').value !== $('pw-new2').value) { m.textContent = 'Yeni şifreler aynı değil'; m.className = 'msg err'; return; }
+  try {
+    const u = await api('/api/auth/change-password', { method: 'POST', body: JSON.stringify({ current_password: $('pw-cur').value, new_password: $('pw-new').value }) });
+    $('pw-modal').classList.remove('show');
+    $('ov-default-pw').style.display = 'none';
+    toast('Şifreniz değiştirildi');
+    if (pwForced) { start(u); }
+  } catch (err) { m.textContent = err.message; m.className = 'msg err'; }
+};
+$('tmp-close').onclick = () => $('tmp-modal').classList.remove('show');
+$('tmp-copy').onclick = async () => { try { await navigator.clipboard.writeText($('tmp-pass').textContent); toast('Kopyalandı'); } catch (e) { toast('Kopyalanamadı; şifreyi elle not alın'); } };
+
 $('form-register').onsubmit = async e => {
   e.preventDefault();
   try {
@@ -648,6 +747,16 @@ function logout() {
   $('shell').classList.add('hidden'); $('auth').classList.remove('hidden');
 }
 $('logout').onclick = logout;
+$('btn-pw').onclick = () => openPw(false);
+$('btn-pw-now').onclick = () => openPw(false);
+document.querySelectorAll('.mode-opt').forEach(b => b.onclick = async () => {
+  const v = Number(b.dataset.mode);
+  try {
+    await api('/api/settings', { method: 'PUT', body: JSON.stringify({ values: { simulation_mode: v } }) });
+    toast(v ? 'Simülasyon modu açık: kamyonlar otomatik ilerler' : 'Gerçek saha modu: konum sürücü telefonundan gelir');
+    anims.clear(); await refresh();
+  } catch (e) { toast(e.message); }
+});
 $('btn-theme').onclick = e => { e.stopPropagation(); $('theme-pop').classList.toggle('show'); };
 document.addEventListener('click', e => { const p = $('theme-pop'); if (p.classList.contains('show') && !p.contains(e.target)) p.classList.remove('show'); });
 $('btn-collapse').onclick = () => {
@@ -786,7 +895,7 @@ function renderMap() {
     const tp = `<div class="pop"><h4>🚛 ${esc(t.plate)}</h4><div class="st">${esc(t.code)}${t.driver ? ' · ' + esc(t.driver) : ''}</div>${pill(TRUCK_TR[t.status] || [t.status, 'mute'])} <b class="num">Doluluk %${nf(t.load_pct)}</b></div>`;
     if (m.getPopup()) m.setPopupContent(tp); else m.bindPopup(tp);
     if (m._status !== t.status) { m.setIcon(truckIcon(t, color, false)); m._status = t.status; m._flip = false; }
-    if (atBase) m.setLatLng([t.lat, t.lon]);
+    if (atBase || !simOn()) m.setLatLng([t.lat, t.lon]);
   });
   for (const [id, m] of truckMarkers) if (!shown.has(id)) { map.removeLayer(m); truckMarkers.delete(id); }
   // rotalar
@@ -832,7 +941,15 @@ function pointAt(geom, cum, f) {
   return [geom[i - 1][0] + (geom[i][0] - geom[i - 1][0]) * k, geom[i - 1][1] + (geom[i][1] - geom[i - 1][1]) * k];
 }
 
+const simOn = () => !state || state.kpis.simulation_mode !== false;
+function renderMode() {
+  if (!state) return;
+  const on = simOn();
+  document.querySelectorAll('.mode-opt').forEach(b => b.classList.toggle('on', Number(b.dataset.mode) === (on ? 1 : 0)));
+  $('mode-badge').textContent = on ? 'şu an: Simülasyon' : 'şu an: Gerçek saha';
+}
 function syncAnims() {
+  if (!simOn()) { anims.clear(); return; }
   const now = performance.now(), seen = new Set();
   for (const d of visDispatches()) {
     if (d.status !== 'ACTIVE' || !d.geometry.length) continue;
@@ -956,6 +1073,23 @@ $('btn-notify').onclick = async () => {
   beep();
 };
 function gmapsLink(lat, lon) { return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=driving`; }
+let gpsWatch = null, gpsLast = null, gpsSentAt = 0;
+function toggleGps() {
+  if (gpsWatch !== null) { navigator.geolocation.clearWatch(gpsWatch); gpsWatch = null; refreshDriver(); return; }
+  if (!('geolocation' in navigator)) { toast('Bu cihaz konum paylaşımını desteklemiyor'); return; }
+  gpsWatch = navigator.geolocation.watchPosition(pos => {
+    gpsLast = { lat: pos.coords.latitude, lon: pos.coords.longitude, accuracy_m: pos.coords.accuracy };
+    if (Date.now() - gpsSentAt > 8000) {
+      gpsSentAt = Date.now();
+      api('/api/driver/location', { method: 'POST', body: JSON.stringify(gpsLast) }).catch(() => {});
+    }
+  }, err => {
+    toast(err.code === 1 ? 'Konum izni verilmedi. Tarayıcı ayarlarından bu siteye konum izni verin.' : 'Konum alınamadı');
+    if (gpsWatch !== null) navigator.geolocation.clearWatch(gpsWatch);
+    gpsWatch = null; refreshDriver();
+  }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+  toast('Konum paylaşımı açıldı'); refreshDriver();
+}
 async function refreshDriver() {
   try { driverInfo = await api('/api/driver/me'); } catch (e) { return; }
   const t = driverInfo.truck, d = driverInfo.active;
@@ -978,7 +1112,10 @@ async function refreshDriver() {
     <div class="truck-big"><span style="width:62px">${truckSvg(d ? themeColor('--accent') : '#22a05b')}</span><div><div class="plate">${esc(t.plate)}</div><div style="color:var(--muted);font-size:12.5px">${esc(t.code)} · ${esc(t.driver)}</div></div></div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">${pill(TRUCK_TR[t.status] || [t.status, 'mute'])}<b class="num">Doluluk %${nf(t.load_pct)}</b></div>
     <div class="meter"><i class="${t.load_pct >= 90 ? 'crit' : t.load_pct >= 75 ? 'warn' : ''}" style="width:${Math.min(100, t.load_pct)}%"></i></div>
-    <p class="note">Kamyon %100 dolunca veya görev bitince Buca Boşaltma Tesisi'ne yönlendirilir; boşaltınca yeniden müsait olur.</p>`;
+    <div class="gps-row"><span class="gps-dot ${gpsWatch !== null ? 'on' : ''}"></span><span style="flex:1">${gpsWatch !== null ? 'Konumunuz paylaşılıyor' + (gpsLast ? ` · ±${Math.round(gpsLast.accuracy_m || 0)} m` : '') : 'Konum paylaşımı kapalı'}</span>
+      <button class="btn ghost sm" type="button" id="btn-gps">${gpsWatch !== null ? 'Durdur' : '📍 Konumumu paylaş'}</button></div>
+    <p class="note">${state && state.kpis.simulation_mode === false ? 'Gerçek saha modu: kamyonun haritadaki yeri telefonunuzun konumudur. Görev sırasında konum paylaşımını açık tutun ve her durakta “Boşalttım”a basın.' : 'Simülasyon modu: kamyon rotada kendiliğinden ilerler. “Boşalttım” ile durağı erken tamamlayabilirsiniz.'}</p>`;
+  $('btn-gps').onclick = toggleGps;
 
   if (!d) {
     $('drv-task').innerHTML = `<h3>Aktif Görev</h3><div class="empty">✅ Şu an görev yok.<br>Bir vatandaş QR ile “DOLU” bildirdiğinde ve size en yakın kamyon sizseniz, görev burada ve bildirim olarak görünür.</div>`;
@@ -994,10 +1131,18 @@ async function refreshDriver() {
       </div>
       <div class="progress"><i style="width:${(d.progress * 100).toFixed(1)}%"></i></div>
       <ul class="stop-list">${d.stops.map((x, i) => `<li class="${x.served ? 'done' : (next && x === next ? 'next' : '')}"><i>${x.type === 'depot' ? '🏭' : i + 1}</i>${x.type === 'depot' ? 'Buca Boşaltma Tesisi (boşalt)' : `<span><b>${esc(x.code)}</b> · ${esc(x.name)}</span>`}</li>`).join('')}</ul>
+      ${next ? `<div class="task-btns" style="margin-bottom:10px"><button class="btn danger" type="button" id="btn-stop-done" data-code="${esc(next.code)}">${next.type === 'depot' ? '🏭 Tesiste yükü boşalttım' : `✅ ${esc(next.code)} boşalttım`}</button></div>` : ''}
       <div class="task-btns">
         <button class="btn" type="button" id="btn-route-map">🗺 Haritada en kısa yol</button>
         ${next ? `<a class="btn ghost" href="${gmapsLink(next.lat, next.lon)}" target="_blank" rel="noopener">📍 Google Haritalar ile git</a>` : ''}
       </div>`;
+    if ($('btn-stop-done')) $('btn-stop-done').onclick = async ev => {
+      const b = ev.currentTarget;
+      if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Onaylamak için tekrar dokunun'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; refreshDriver(); } }, 4000); return; }
+      b.disabled = true;
+      try { const r = await api('/api/driver/stop-done', { method: 'POST', body: JSON.stringify({ code: b.dataset.code }) }); toast(r.message); await refresh(); }
+      catch (e) { toast(e.message); b.disabled = false; }
+    };
     $('btn-route-map').onclick = () => { showPage('map'); setTimeout(() => { const g = d.geometry; if (map && g.length) map.fitBounds(L.latLngBounds(g).pad(0.15), { maxZoom: 16 }); }, 120); };
   }
   const notes = driverInfo.notifications;
@@ -1158,11 +1303,12 @@ async function loadStaff() {
       const self = me && u.id === me.id;
       const acts = isAdmin() && !self ? `<div class="staff-actions">
           <button class="btn ghost sm" data-act="role" data-id="${u.id}" data-v="${u.role === 'admin' ? 'operator' : 'admin'}" type="button">${u.role === 'admin' ? 'Sürücü yap' : 'Yönetici yap'}</button>
-          <button class="btn ghost sm" data-act="active" data-id="${u.id}" data-v="${u.is_active ? '0' : '1'}" type="button">${u.is_active ? 'Durdur' : 'Etkinleştir'}</button></div>` : (self ? '<span style="color:var(--muted);font-size:12px">siz</span>' : '');
+          <button class="btn ghost sm" data-act="active" data-id="${u.id}" data-v="${u.is_active ? '0' : '1'}" type="button">${u.is_active ? 'Durdur' : 'Etkinleştir'}</button>
+          <button class="btn ghost sm" data-reset="${u.id}" data-name="${esc(u.full_name)}" type="button">🔑 Şifre</button></div>` : (self ? '<span style="color:var(--muted);font-size:12px">siz</span>' : '');
       return `<tr><td><b>${esc(u.full_name)}</b></td><td>${esc(u.email)}</td><td>${esc(u.department)}</td>
         <td>${pill([u.role === 'admin' ? 'Yönetici' : 'Sürücü', u.role === 'admin' ? 'info' : 'mute'])}</td>
         <td>${u.role === 'admin' ? '<span style="color:var(--muted)">—</span>' : `<select class="truck-sel" data-id="${u.id}">${['<option value="0">Atanmadı</option>'].concat((state ? state.trucks : []).map(t => `<option value="${t.id}" ${u.truck_id === t.id ? 'selected' : ''}>${esc(t.plate)}</option>`)).join('')}</select>`}</td>
-        <td>${pill(u.is_active ? ['Etkin', 'ok'] : ['Durduruldu', 'crit'])}</td>
+        <td>${pill(u.is_active ? ['Etkin', 'ok'] : ['Durduruldu', 'crit'])}${u.reset_requested_at ? ' ' + pill(['Şifre talebi', 'warn']) : ''}${u.must_change_password ? ' ' + pill(['Geçici şifrede', 'info']) : ''}</td>
         <td>${fmtTime(u.created_at)}</td><td>${fmtTime(u.last_login_at)}</td><td class="r">${acts}</td></tr>`;
     }).join('');
     document.querySelectorAll('#staff-body .truck-sel').forEach(sel => sel.onchange = async () => {
@@ -1178,7 +1324,22 @@ async function loadStaff() {
 }
 
 /* ================================================================ filo & personel (yönetici) */
-let staffCache = [], pendingSig = null, lastPendingCount = null;
+let staffCache = [], pendingSig = null, lastPendingCount = null, lastResetCount = null;
+async function resetPassword(id, name) {
+  try {
+    const r = await api(`/api/staff/${id}/reset-password`, { method: 'POST' });
+    $('tmp-sub').textContent = `${name} (${r.email}) için tek kullanımlık şifre:`;
+    $('tmp-pass').textContent = r.temporary_password;
+    $('tmp-modal').classList.add('show');
+    await refreshStaff(true); if (currentPage === 'fleet') loadStaff();
+  } catch (e) { toast(e.message); }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-reset]');
+  if (!b || !isAdmin()) return;
+  if (!b.dataset.armed) { b.dataset.armed = '1'; const old = b.textContent; b.textContent = 'Eski şifre geçersiz olacak — tekrar tıklayın'; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = old; } }, 3500); return; }
+  resetPassword(b.dataset.reset, b.dataset.name);
+});
 const truckOptions = sel => ['<option value="0">Kamyon seçin…</option>'].concat((state ? state.trucks : [])
   .filter(t => t.status !== 'OUT_OF_SERVICE').map(t => `<option value="${t.id}" ${sel === t.id ? 'selected' : ''}>${esc(t.plate)}${t.driver ? ' · ' + esc(t.driver) : ''}</option>`)).join('');
 async function assignTruck(staffId, truckId) {
@@ -1189,8 +1350,12 @@ async function assignTruck(staffId, truckId) {
 }
 function renderNewStaff() {
   const pending = staffCache.filter(u => u.role !== 'admin' && u.is_active && !u.truck_id);
-  const sig = pending.map(u => u.id).join(',') + '|' + (state ? state.trucks.length : 0);
-  const rb = $('rail-staff'); rb.textContent = pending.length || ''; rb.style.display = pending.length ? 'flex' : 'none';
+  const resets = staffCache.filter(u => u.reset_requested_at && u.is_active);
+  const sig = pending.map(u => u.id).join(',') + '|' + resets.map(u => u.id).join(',') + '|' + (state ? state.trucks.length : 0);
+  const cnt = pending.length + resets.length;
+  const rb = $('rail-staff'); rb.textContent = cnt || ''; rb.style.display = cnt ? 'flex' : 'none';
+  if (lastResetCount !== null && resets.length > lastResetCount) { toast(`🔑 ${resets[resets.length - 1].full_name} şifre sıfırlama istedi`, 6000); beep(); }
+  lastResetCount = resets.length;
   if (lastPendingCount !== null && pending.length > lastPendingCount) {
     const n = pending[pending.length - 1];
     toast(`👷 Yeni personel kaydı: ${n.full_name} — kamyon atayın`, 6000); beep();
@@ -1198,10 +1363,13 @@ function renderNewStaff() {
   lastPendingCount = pending.length;
   if (sig === pendingSig) return;
   pendingSig = sig;
-  const html = pending.length ? `<h3>👷 Yeni personel · kamyon bekliyor <small>${pending.length} kişi</small></h3>` + pending.map(u => `
+  let html = pending.length ? `<h3>👷 Yeni personel · kamyon bekliyor <small>${pending.length} kişi</small></h3>` + pending.map(u => `
       <div class="ns-item"><div class="meta"><b>${esc(u.full_name)}</b><span>${esc(u.email)} · ${esc(u.department)} · kayıt ${fmtTime(u.created_at)}</span></div>
         <select class="truck-sel ns-sel" data-id="${u.id}">${truckOptions(null)}</select></div>`).join('') : '';
-  ['ov-new-staff', 'fleet-new-staff'].forEach(id => { $(id).innerHTML = html; $(id).style.display = pending.length ? '' : 'none'; });
+  if (resets.length) html += `<h3 style="margin-top:${pending.length ? 16 : 0}px">🔑 Şifre sıfırlama talebi <small>${resets.length} kişi</small></h3>` + resets.map(u => `
+      <div class="ns-item"><div class="meta"><b>${esc(u.full_name)}</b><span>${esc(u.email)} · talep ${fmtTime(u.reset_requested_at)}</span></div>
+        <button class="btn sm" type="button" data-reset="${u.id}" data-name="${esc(u.full_name)}">Geçici şifre oluştur</button></div>`).join('');
+  ['ov-new-staff', 'fleet-new-staff'].forEach(id => { $(id).innerHTML = html; $(id).style.display = cnt ? '' : 'none'; });
   document.querySelectorAll('.ns-sel').forEach(sel => sel.onchange = () => { if (Number(sel.value)) assignTruck(sel.dataset.id, sel.value).catch(e => toast(e.message)); });
 }
 async function refreshStaff(force) {
@@ -1320,13 +1488,16 @@ async function refresh() {
     else await refreshDriver();
     syncAnims();
     renderMap();
+    if (isAdmin()) renderMode();
     if (currentPage === 'qr') renderQr();
   } catch (e) { console.warn(e); }
 }
 
-async function start(user) {
+async function start(user, isDefaultPw) {
   $('auth').classList.add('hidden'); $('shell').classList.remove('hidden');
   me = user; settingsLoaded = false;
+  if (user && user.must_change_password) { clearInterval(pollTimer); openPw(true); return; }
+  $('ov-default-pw').style.display = isDefaultPw && user.role === 'admin' ? '' : 'none';
   $('me-name').textContent = user ? user.full_name : '—';
   $('me-role').textContent = user && user.role === 'admin' ? 'Yönetici' : 'Personel (Sürücü)';
   applyRoleUI();

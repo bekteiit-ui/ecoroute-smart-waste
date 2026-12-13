@@ -113,6 +113,8 @@ class StaffUser(Base):
     truck_id: Mapped[int | None] = mapped_column(ForeignKey("trucks.id"), nullable=True)  # sürücünün kamyonu
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    must_change_password: Mapped[bool] = mapped_column(Boolean, default=False)  # geçici şifre verildiyse
+    reset_requested_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # "şifremi unuttum"
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 

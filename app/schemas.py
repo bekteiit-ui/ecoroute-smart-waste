@@ -48,6 +48,8 @@ class StaffOut(ORM):
     role: str
     is_active: bool
     truck_id: int | None = None
+    must_change_password: bool = False
+    reset_requested_at: datetime | None = None
     created_at: datetime
     last_login_at: datetime | None = None
 
@@ -57,6 +59,7 @@ class TokenOut(BaseModel):
     token_type: str = "bearer"
     expires_in: int
     user: StaffOut
+    password_is_default: bool = False
 
 
 # ---------- Domain ----------
@@ -185,3 +188,33 @@ class ContainerCreate(BaseModel):
     street: str = Field(min_length=2, max_length=200)
     lat: float
     lon: float
+
+
+class ForgotIn(BaseModel):
+    email: str
+
+
+class ChangePasswordIn(BaseModel):
+    current_password: str
+    new_password: str = Field(min_length=8, max_length=72)
+
+
+class TempPasswordOut(BaseModel):
+    staff_id: int
+    email: str
+    temporary_password: str
+    message: str
+
+
+class LocationIn(BaseModel):
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+    accuracy_m: float | None = None
+
+
+class StopDoneIn(BaseModel):
+    code: str  # konteyner kodu veya "DEPO"
+
+
+class SensorIn(BaseModel):
+    fill_level: int = Field(ge=0, le=100)

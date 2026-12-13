@@ -7,6 +7,7 @@ services:
   mssql:
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: ecoroute-mssql
+    platform: linux/amd64   # Apple Silicon (M1–M4) Mac'lerde Rosetta ile çalışır
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: "EcoRoute!2026"

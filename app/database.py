@@ -120,18 +120,31 @@ def init_db() -> None:
     _ensure_columns()
 
 
+# Sonradan eklenen kolonlar: (tablo, kolon, PostgreSQL/SQLite tanımı, MS SQL tanımı)
+_LATE_COLUMNS = [
+    ("staff_users", "truck_id", "INTEGER", "INT NULL"),
+    ("staff_users", "must_change_password", "BOOLEAN NOT NULL DEFAULT {false}", "BIT NOT NULL DEFAULT 0"),
+    ("staff_users", "reset_requested_at", "TIMESTAMP NULL", "DATETIME2 NULL"),
+]
+
+
 def _ensure_columns() -> None:
-    """Eski veritabanlarına sonradan eklenen kolonları ekler (basit, güvenli geçiş)."""
-    try:
-        cols = {c["name"] for c in inspect(engine).get_columns("staff_users")}
-    except Exception:
-        return
-    if "truck_id" not in cols:
-        sql = ("ALTER TABLE staff_users ADD truck_id INT NULL" if IS_MSSQL
-               else "ALTER TABLE staff_users ADD COLUMN truck_id INTEGER")
+    """Eski veritabanlarına sonradan eklenen kolonları ekler (veri silmeden, güvenli geçiş)."""
+    insp = inspect(engine)
+    for table, col, generic, mssql in _LATE_COLUMNS:
+        try:
+            cols = {c["name"] for c in insp.get_columns(table)}
+        except Exception:
+            continue
+        if col in cols:
+            continue
+        if IS_MSSQL:
+            sql = f"ALTER TABLE {table} ADD {col} {mssql}"
+        else:
+            sql = f"ALTER TABLE {table} ADD COLUMN {col} " + generic.format(false="0" if IS_SQLITE else "FALSE")
         with engine.begin() as conn:
             conn.execute(text(sql))
-        log.info("staff_users.truck_id kolonu eklendi")
+        log.info("%s.%s kolonu eklendi", table, col)
 
 
 def db_backend_name() -> str:

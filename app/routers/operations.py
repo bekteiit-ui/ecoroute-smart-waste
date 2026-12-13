@@ -13,6 +13,8 @@ import json
 import logging
 import os
 import random
+import secrets
+import string
 import socket
 import threading
 from datetime import datetime
@@ -22,15 +24,15 @@ import qrcode
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from app.database import db_backend_name, get_db
 from app.models import (AppSetting, C_FULL_URGENT, C_NORMAL, C_WARNING, D_ACTIVE, D_COMPLETED, D_REROUTED, T_AVAILABLE,
                         T_EN_ROUTE, T_OUT_OF_SERVICE, Container, Depot, DispatchLog, StaffUser, Truck, utcnow)
-from app.routers.auth import get_current_staff, require_admin
-from app.schemas import (ContainerCreate, ContainerOut, DepotOut, DispatchOut, PublicContainerOut, ReportResult, SettingsIn, StaffOut,
+from app.routers.auth import get_current_staff, hash_password, require_admin
+from app.schemas import (ContainerCreate, ContainerOut, LocationIn, SensorIn, StopDoneIn, TempPasswordOut, DepotOut, DispatchOut, PublicContainerOut, ReportResult, SettingsIn, StaffOut,
                          StaffUpdate, StateOut, StopOut, TruckCreate, TruckOut, TruckUpdate)
-from app.services import routing
+from app.services import ratelimit, routing
 from app.services.overpass import load_buca_containers
 
 log = logging.getLogger("ecoroute.ops")
@@ -85,7 +87,24 @@ def elapsed_frac(d: DispatchLog, now: datetime) -> tuple[float, float]:
     return elapsed, (1.0 if d.anim_duration_s <= 0 else min(1.0, elapsed / d.anim_duration_s))
 
 
+# Çalışma modu: True → demo simülasyonu (kamyon rotada zamana göre ilerler, varınca otomatik boşaltır)
+#               False → gerçek mod (kamyon konumu sürücünün telefonundan gelir, sürücü "Boşalttım" ile onaylar)
+SIM_STATE = {"on": os.getenv("SIMULATION_MODE", "1") not in {"0", "false", "False"}}
+
+
+def refresh_sim_mode(db: Session) -> bool:
+    row = db.get(AppSetting, "simulation_mode")
+    if row is not None:
+        SIM_STATE["on"] = row.value not in {"0", "0.0"}
+    return SIM_STATE["on"]
+
+
 def dispatch_position(d: DispatchLog, now: datetime) -> routing.Point:
+    if not SIM_STATE["on"]:
+        sess = object_session(d)
+        truck = sess.get(Truck, d.truck_id) if sess is not None else None
+        if truck is not None:
+            return (truck.lat, truck.lon)
     geom = load_geometry(d)
     if not geom:
         return (0.0, 0.0)
@@ -144,7 +163,9 @@ def _serve_container(db: Session, truck: Truck, code: str, now: datetime) -> Non
 
 
 def advance_simulation(db: Session) -> None:
-    """Aktif dispatch'leri geçen süreye göre ilerletir (idempotent)."""
+    """Aktif dispatch'leri geçen süreye göre ilerletir (idempotent). Gerçek modda hiçbir şey yapmaz."""
+    if not refresh_sim_mode(db):
+        return
     with ENGINE_LOCK:
         now = utcnow()
         actives = db.scalars(select(DispatchLog).where(DispatchLog.status == D_ACTIVE)).all()
@@ -221,11 +242,60 @@ def _pick_extras(db: Session, first: Container, truck: Truck, already: list[rout
     return extras
 
 
+def _remaining_load(db: Session, d: DispatchLog, truck: Truck) -> float:
+    """Kamyonun şu anki yükü + rotasında henüz boşaltmadığı konteynerlerin tahmini yükü (%)."""
+    load = truck.load_pct
+    for s in load_stops(d):
+        if s["type"] == "container" and not s.get("served"):
+            cc = db.scalar(select(Container).where(Container.code == s["code"]))
+            if cc is not None:
+                load += LOAD_PER_FULL_CONTAINER * cc.fill_level / 100.0
+    return load
+
+
+def _choose_truck(db: Session, c: Container, now: datetime):
+    """Konteynere gidecek kamyonu seçer.
+
+    1) Tesisteki en yakın boş kamyon
+    2) Yoldaki kamyonlardan, bu konteyneri alacak yeri olanların en yakını
+    Hangisi konteynere daha yakınsa o gider. Yoldaki kamyonların hiçbirinde yer yoksa ve tesiste
+    de boş kamyon yoksa son çare olarak en yakın görevdeki kamyon yönlendirilir.
+    Dönüş: ("available", truck, None) | ("busy", None, dispatch) | (None, None, None)
+    """
+    target = (c.lat, c.lon)
+    new_load = LOAD_PER_FULL_CONTAINER * c.fill_level / 100.0
+
+    best_free, free_dist = None, float("inf")
+    for t in db.scalars(select(Truck).where(Truck.status == T_AVAILABLE)).all():
+        dd = routing.haversine_m((t.lat, t.lon), target)
+        if dd < free_dist:
+            best_free, free_dist = t, dd
+
+    best_busy, busy_dist = None, float("inf")
+    actives = db.scalars(select(DispatchLog).where(DispatchLog.status == D_ACTIVE)).all()
+    for d in actives:
+        truck = db.get(Truck, d.truck_id)
+        if truck is None:
+            continue
+        if _remaining_load(db, d, truck) + new_load > 100.0:
+            continue  # bu kamyonda yer yok
+        dd = routing.haversine_m(dispatch_position(d, now), target)
+        if dd < busy_dist:
+            best_busy, busy_dist = d, dd
+
+    if best_busy is not None and busy_dist < free_dist:
+        return "busy", None, best_busy
+    if best_free is not None:
+        return "available", best_free, None
+    if actives:  # son çare: yer olmasa da en yakın görevdeki kamyon
+        return "busy", None, min(actives, key=lambda d: routing.haversine_m(dispatch_position(d, now), target))
+    return None, None, None
+
+
 def dispatch_for(db: Session, c: Container, trigger: str) -> DispatchLog | None:
-    """En yakın müsait kamyonu (yoksa en uygun görevdeki kamyonu) acil konteynere yönlendirir."""
+    """Acil konteynere en uygun kamyonu yönlendirir (yoldaki boş yeri olan kamyon dahil)."""
     now = utcnow()
     depot = get_depot(db)
-    target = (c.lat, c.lon)
     carried: list[routing.Stop] = []
     note = ""
 
@@ -236,27 +306,34 @@ def dispatch_for(db: Session, c: Container, trigger: str) -> DispatchLog | None:
         note = "Mevcut rotada 1. sıraya alındı"
         trigger_used = "REROUTE"
     else:
-        available = db.scalars(select(Truck).where(Truck.status == T_AVAILABLE)).all()
-        if available:
-            truck = min(available, key=lambda t: routing.haversine_m((t.lat, t.lon), target))
+        kind, free_truck, busy = _choose_truck(db, c, now)
+        if kind is None:
+            log.warning("Filoda atanabilecek kamyon yok; %s kuyrukta bekliyor", c.code)
+            return None
+        if kind == "available":
+            truck = free_truck
             start = (truck.lat, truck.lon)
             trigger_used = trigger
-            note = "En yakın müsait kamyon atandı"
+            note = "Tesisteki en yakın boş kamyon atandı"
         else:
-            actives = db.scalars(select(DispatchLog).where(DispatchLog.status == D_ACTIVE)).all()
-            if not actives:
-                log.warning("Filoda atanabilecek kamyon yok; %s kuyrukta bekliyor", c.code)
-                return None
-            best = min(actives, key=lambda d: routing.haversine_m(dispatch_position(d, now), target))
-            truck, start, carried = _close_for_reroute(db, best, now, c.code)
+            truck, start, carried = _close_for_reroute(db, busy, now, c.code)
             trigger_used = "REROUTE"
-            note = "Tüm kamyonlar görevde → en uygun rotadaki kamyon yeniden yönlendirildi"
+            note = "Yoldaki en yakın kamyon (boş yeri var) yönlendirildi"
 
-    extras = _pick_extras(db, c, truck, carried)
-    plan = routing.plan_dispatch(start, container_stop(c), extras, depot_stop(depot), use_osrm=USE_OSRM)
+    # Kamyonun rotasında daha önce bildirilmiş acil bir konteyner varsa önce ona gider,
+    # yeni konteyner 2-Opt ile rotaya en kısa olacak yere eklenir.
+    first = c
+    for stop in carried:
+        prev = db.scalar(select(Container).where(Container.code == stop.code))
+        if prev is not None and prev.status == C_FULL_URGENT:
+            first = prev
+            carried = [x for x in carried if x.code != prev.code] + [container_stop(c)]
+            break
+    extras = _pick_extras(db, first, truck, carried)
+    plan = routing.plan_dispatch(start, container_stop(first), extras, depot_stop(depot), use_osrm=USE_OSRM)
     anim = max(ANIM_MIN_S, min(ANIM_MAX_S, plan.duration_s / SIM_SPEEDUP))
 
-    d = DispatchLog(truck_id=truck.id, container_id=c.id, trigger=trigger_used, status=D_ACTIVE,
+    d = DispatchLog(truck_id=truck.id, container_id=first.id, trigger=trigger_used, status=D_ACTIVE,
                     routing_source=plan.source, distance_m=plan.distance_m, duration_s=plan.duration_s,
                     anim_duration_s=anim,
                     geometry_json=json.dumps([[round(p[0], 6), round(p[1], 6)] for p in plan.geometry]),
@@ -295,6 +372,8 @@ def dispatch_out(db: Session, d: DispatchLog, now: datetime, with_geometry: bool
     truck = db.get(Truck, d.truck_id)
     c = db.get(Container, d.container_id)
     elapsed, frac = elapsed_frac(d, now)
+    if not SIM_STATE["on"]:  # gerçek modda ilerleme = onaylanan son durak
+        frac = max([st["frac"] for st in load_stops(d) if st.get("served")] or [0.0])
     if d.status != D_ACTIVE:
         frac = 1.0
     return DispatchOut(
@@ -360,6 +439,8 @@ def compute_kpis(db: Session) -> dict:
         "containers_urgent": sum(c.status == C_FULL_URGENT for c in containers),
         "dispatches_completed": db.query(DispatchLog).filter(DispatchLog.status == D_COMPLETED).count(),
         "db_backend": db_backend_name(),
+        "simulation_mode": SIM_STATE["on"],
+        "reset_requests": db.query(StaffUser).filter(StaffUser.reset_requested_at.is_not(None)).count(),
     }
 
 
@@ -428,8 +509,37 @@ def public_container(container_code: str, db: Session = Depends(get_db)):
 
 
 @public_router.post("/api/qr/{container_code}/report-full", response_model=ReportResult)
-def citizen_report_full(container_code: str, db: Session = Depends(get_db)):
+def citizen_report_full(container_code: str, request: Request, db: Session = Depends(get_db)):
+    ratelimit.hit(f"qr:{ratelimit.client_ip(request)}", ratelimit.QR_LIMIT,
+                  message="Kısa sürede çok fazla bildirim gönderildi")
     return report_full(db, container_code, "QR_REPORT")
+
+
+# ================================================================ SENSÖR (ileride konteynere takılacak doluluk sensörü)
+SENSOR_API_KEY = os.getenv("SENSOR_API_KEY", "").strip()
+SENSOR_URGENT_THRESHOLD = int(os.getenv("SENSOR_URGENT_THRESHOLD", "95"))
+
+
+@public_router.post("/api/sensors/{container_code}/fill", tags=["Sensör"])
+def sensor_fill(container_code: str, body: SensorIn, request: Request, db: Session = Depends(get_db)):
+    """Doluluk sensörü veri gönderir. Başlık: X-Sensor-Key. %95 ve üstü otomatik acil ihbar oluşturur."""
+    if not SENSOR_API_KEY:
+        raise HTTPException(503, "Sensör bağlantısı kapalı (SENSOR_API_KEY tanımlı değil)")
+    if not secrets.compare_digest(request.headers.get("x-sensor-key", ""), SENSOR_API_KEY):
+        raise HTTPException(401, "Sensör anahtarı hatalı")
+    with ENGINE_LOCK:
+        advance_simulation(db)
+        c = db.scalar(select(Container).where(Container.code == container_code.upper()))
+        if c is None:
+            raise HTTPException(404, "Konteyner bulunamadı")
+        if body.fill_level >= SENSOR_URGENT_THRESHOLD and c.status != C_FULL_URGENT:
+            r = report_full(db, c.code, "SENSOR")
+            return {"ok": True, "status": C_FULL_URGENT, "dispatched": r.truck_plate}
+        if c.status != C_FULL_URGENT:
+            c.fill_level = body.fill_level
+            c.status = status_for_fill(body.fill_level)
+        db.commit()
+        return {"ok": True, "status": c.status, "fill_level": c.fill_level}
 
 
 @public_router.get("/api/qr-base")
@@ -569,6 +679,59 @@ def driver_me(db: Session = Depends(get_db), user: StaffUser = Depends(get_curre
             "notifications": notes}
 
 
+def _driver_truck(db: Session, user: StaffUser) -> Truck:
+    truck = db.get(Truck, user.truck_id) if user.truck_id else None
+    if truck is None:
+        raise HTTPException(409, "Size atanmış bir kamyon yok")
+    return truck
+
+
+@router.post("/driver/location")
+def driver_location(body: LocationIn, db: Session = Depends(get_db), user: StaffUser = Depends(get_current_staff)):
+    """Sürücünün telefonundan gelen anlık konum (gerçek modda kamyonun haritadaki yeri budur)."""
+    truck = _driver_truck(db, user)
+    if not SIM_STATE["on"]:
+        truck.lat, truck.lon = body.lat, body.lon
+        db.commit()
+    return {"ok": True, "applied": not SIM_STATE["on"]}
+
+
+@router.post("/driver/stop-done")
+def driver_stop_done(body: StopDoneIn, db: Session = Depends(get_db), user: StaffUser = Depends(get_current_staff)):
+    """Sürücü onayı: konteyneri boşalttım / tesiste yükü boşalttım."""
+    with ENGINE_LOCK:
+        advance_simulation(db)
+        truck = _driver_truck(db, user)
+        d = db.scalar(select(DispatchLog).where(DispatchLog.truck_id == truck.id, DispatchLog.status == D_ACTIVE)
+                      .order_by(DispatchLog.id.desc()))
+        if d is None:
+            raise HTTPException(409, "Aktif göreviniz yok")
+        now = utcnow()
+        stops = load_stops(d)
+        code = body.code.upper()
+        stop = next((x for x in stops if x["code"] == code and not x.get("served")), None)
+        if stop is None:
+            raise HTTPException(404, "Bu durak görevde yok veya zaten tamamlandı")
+        if stop["type"] == "depot":
+            if any(x["type"] == "container" and not x.get("served") for x in stops):
+                raise HTTPException(409, "Önce rotadaki konteynerleri boşaltın")
+            stop["served"] = True
+            depot = get_depot(db)
+            d.status, d.completed_at = D_COMPLETED, now
+            truck.status, truck.load_pct = T_AVAILABLE, 0.0
+            truck.lat, truck.lon = depot.lat, depot.lon
+            msg = "Yük boşaltıldı, kamyon müsait"
+        else:
+            _serve_container(db, truck, stop["code"], now)
+            stop["served"] = True
+            if not SIM_STATE["on"]:
+                truck.lat, truck.lon = stop["lat"], stop["lon"]
+            msg = f"{stop['code']} boşaltıldı"
+        d.stops_json = json.dumps(stops, ensure_ascii=False)
+        db.commit()
+        return {"ok": True, "message": msg}
+
+
 # ================================================================ filo ve konteyner yönetimi (yönetici)
 def sync_truck_drivers(db: Session) -> None:
     """Kamyon kartlarındaki sürücü adını, o kamyona atanmış etkin personelden günceller."""
@@ -657,8 +820,9 @@ SETTING_DEFAULTS: dict[str, float] = {
     "working_days_month": 30, "saas_fee_per_truck_month": 4500.0, "qr_fee_per_container_month": 12.0,
     "district_containers": 4000, "usd_try": 51.0, "hosting_usd_month": 7.0, "database_usd_month": 25.0,
     "osrm_usd_month": 25.0, "ai_tools_usd_month": 0.0, "dev_hours": 420.0, "dev_rate_tl": 500.0,
+    "simulation_mode": int(SIM_STATE["on"]),
 }
-INT_SETTINGS = {"fleet_size", "working_days_month", "district_containers"}
+INT_SETTINGS = {"fleet_size", "working_days_month", "district_containers", "simulation_mode"}
 POSITIVE_SETTINGS = {"fuel_price", "fleet_size", "baseline_km_per_truck_day", "consumption_l_per_100km",
                      "working_days_month", "usd_try"}
 
@@ -694,6 +858,8 @@ def save_settings(body: SettingsIn, db: Session = Depends(get_db), admin: StaffU
             raise HTTPException(422, f"Geçersiz değer: {key}")
         if key == "working_days_month" and val > 31:
             raise HTTPException(422, "Çalışma günü en fazla 31 olabilir")
+        if key == "simulation_mode" and val not in (0, 1):
+            raise HTTPException(422, "simulation_mode 0 veya 1 olmalı")
     for key, val in body.values.items():
         text = str(int(val)) if key in INT_SETTINGS else str(round(val, 4))
         row = db.get(AppSetting, key)
@@ -702,7 +868,33 @@ def save_settings(body: SettingsIn, db: Session = Depends(get_db), admin: StaffU
         else:
             row.value, row.updated_by, row.updated_at = text, admin.full_name, utcnow()
     db.commit()
+    refresh_sim_mode(db)
     return read_settings(db)
+
+
+def _temp_password(n: int = 10) -> str:
+    alphabet = "".join(ch for ch in string.ascii_letters + string.digits if ch not in "0O1lI")
+    while True:
+        pwd = "".join(secrets.choice(alphabet) for _ in range(n))
+        if any(ch.isdigit() for ch in pwd) and any(ch.isalpha() for ch in pwd):
+            return pwd
+
+
+@router.post("/staff/{staff_id}/reset-password", response_model=TempPasswordOut)
+def reset_staff_password(staff_id: int, db: Session = Depends(get_db), admin: StaffUser = Depends(require_admin)):
+    """Yönetici, şifresini unutan personele tek kullanımlık geçici şifre üretir."""
+    user = db.get(StaffUser, staff_id)
+    if user is None:
+        raise HTTPException(404, "Personel bulunamadı")
+    if user.id == admin.id:
+        raise HTTPException(400, "Kendi şifrenizi 'Şifremi değiştir' bölümünden değiştirin")
+    temp = _temp_password()
+    user.hashed_password = hash_password(temp)
+    user.must_change_password = True
+    user.reset_requested_at = None
+    db.commit()
+    return TempPasswordOut(staff_id=user.id, email=user.email, temporary_password=temp,
+                           message="Geçici şifreyi personele iletin. İlk girişte kendi şifresini belirleyecek.")
 
 
 @router.patch("/staff/{staff_id}", response_model=StaffOut)

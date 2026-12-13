@@ -5,7 +5,7 @@ import logging
 import os
 from datetime import datetime, timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from jose import JWTError, jwt
 from passlib.context import CryptContext
@@ -14,7 +14,8 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import StaffUser, utcnow
-from app.schemas import LoginIn, RegisterIn, StaffOut, TokenOut
+from app.schemas import ChangePasswordIn, ForgotIn, LoginIn, RegisterIn, StaffOut, TokenOut
+from app.services import ratelimit
 
 log = logging.getLogger("ecoroute.auth")
 
@@ -55,7 +56,11 @@ def create_access_token(user: StaffUser) -> str:
                       SECRET_KEY, algorithm=ALGORITHM)
 
 
-def get_current_staff(creds: HTTPAuthorizationCredentials | None = Depends(bearer),
+# Geçici şifreyle giren kullanıcı, şifresini değiştirene kadar yalnızca bu uçlara erişebilir
+_ALLOWED_WHILE_MUST_CHANGE = {"/api/auth/me", "/api/auth/change-password"}
+
+
+def get_current_staff(request: Request, creds: HTTPAuthorizationCredentials | None = Depends(bearer),
                       db: Session = Depends(get_db)) -> StaffUser:
     unauthorized = HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
                                  detail="Personel girişi gerekli",
@@ -70,6 +75,8 @@ def get_current_staff(creds: HTTPAuthorizationCredentials | None = Depends(beare
     user = db.get(StaffUser, user_id)
     if user is None or not user.is_active:
         raise unauthorized
+    if user.must_change_password and request.url.path not in _ALLOWED_WHILE_MUST_CHANGE:
+        raise HTTPException(status_code=403, detail="Geçici şifreyle giriş yaptınız. Devam etmek için önce yeni şifrenizi belirleyin.")
     return user
 
 
@@ -108,15 +115,49 @@ def register(body: RegisterIn, db: Session = Depends(get_db)):
 
 
 @router.post("/login", response_model=TokenOut)
-def login(body: LoginIn, db: Session = Depends(get_db)):
+def login(body: LoginIn, request: Request, db: Session = Depends(get_db)):
+    ratelimit.hit(f"login:{ratelimit.client_ip(request)}:{body.email}", ratelimit.LOGIN_LIMIT,
+                  message="Çok fazla hatalı giriş denemesi")
     user = db.scalar(select(StaffUser).where(StaffUser.email == body.email))
     if user is None or not user.is_active or not verify_password(body.password, user.hashed_password):
         raise HTTPException(401, "E-posta veya şifre hatalı")
     user.last_login_at = utcnow()
     db.commit()
     db.refresh(user)
+    is_default = user.email == DEFAULT_ADMIN_EMAIL and body.password == DEFAULT_ADMIN_PASSWORD
     return TokenOut(access_token=create_access_token(user), expires_in=ACCESS_TOKEN_MINUTES * 60,
-                    user=StaffOut.model_validate(user))
+                    user=StaffOut.model_validate(user), password_is_default=is_default)
+
+
+@router.post("/forgot")
+def forgot_password(body: ForgotIn, request: Request, db: Session = Depends(get_db)):
+    """Şifremi unuttum: talep yöneticinin ekranına düşer, yönetici geçici şifre verir.
+
+    Güvenlik için yanıt her durumda aynıdır (e-postanın kayıtlı olup olmadığı belli edilmez).
+    """
+    ratelimit.hit(f"forgot:{ratelimit.client_ip(request)}", 5, message="Çok fazla talep gönderildi")
+    user = db.scalar(select(StaffUser).where(StaffUser.email == body.email.strip().lower()))
+    if user is not None and user.is_active:
+        user.reset_requested_at = utcnow()
+        db.commit()
+    return {"ok": True, "message": "Talebiniz alındı. Yöneticiniz size geçici bir şifre verecek; "
+                                   "o şifreyle girişte kendi yeni şifrenizi belirleyeceksiniz."}
+
+
+@router.post("/change-password", response_model=StaffOut)
+def change_password(body: ChangePasswordIn, user: StaffUser = Depends(get_current_staff),
+                    db: Session = Depends(get_db)):
+    if not verify_password(body.current_password, user.hashed_password):
+        raise HTTPException(400, "Mevcut şifre hatalı")
+    if body.new_password == body.current_password:
+        raise HTTPException(400, "Yeni şifre eskisiyle aynı olamaz")
+    user = db.get(StaffUser, user.id)
+    user.hashed_password = hash_password(body.new_password)
+    user.must_change_password = False
+    user.reset_requested_at = None
+    db.commit()
+    db.refresh(user)
+    return user
 
 
 @router.get("/me", response_model=StaffOut)
