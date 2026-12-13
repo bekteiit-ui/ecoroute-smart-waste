@@ -6,7 +6,8 @@ python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\act
 pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
-- Panel: http://127.0.0.1:8000  (demo: `admin@buca.bel.tr` / `Buca2026!`)
+- Canlı site: https://ecoroute-smart-waste-1.onrender.com
+- Panel: http://127.0.0.1:8000  (yeni yerel kurulumda: `admin@buca.bel.tr` / `Buca2026!`; ilk girişte değiştirin)
 - Vatandaş ekranı: http://127.0.0.1:8000/qr/BUCA-007
 - API belgesi: http://127.0.0.1:8000/docs
 
@@ -35,7 +36,7 @@ pytest -q
 
 ## Dokümanlar
 - [PROJE_DOKUMANI.md](PROJE_DOKUMANI.md): hocaya teslim edilecek proje dokümanı
-- [docs/JIRA_SPRINT_PLANI.md](docs/JIRA_SPRINT_PLANI.md) ve [docs/jira_import.csv](docs/jira_import.csv)
+- [docs/JIRA_SPRINT_PLANI.md](docs/JIRA_SPRINT_PLANI.md): Jira sprint özeti
 - [docs/GIT_AKISI.md](docs/GIT_AKISI.md)
 - [docs/AI_KULLANIM_KAYDI.md](docs/AI_KULLANIM_KAYDI.md): MCP ve Skill kaydı
 

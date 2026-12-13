@@ -175,37 +175,63 @@ Ayrıntılı, tarihli kayıt: [`docs/AI_KULLANIM_KAYDI.md`](docs/AI_KULLANIM_KAY
 ### 4.1 Roller
 | Üye | Sorumluluk alanı | Sahip olduğu modüller |
 |---|---|---|
-| **Bekteiit** | Backend çekirdeği, veritabanı (PostgreSQL + MS SQL), kimlik doğrulama | `database.py`, `models.py`, `schemas.py`, `routers/auth.py`, MS SQL testi |
-| **Hasan** | Rota ve dispatch servisleri, OSM verisi, testler | `services/routing.py`, `services/overpass.py`, `routers/operations.py` (dispatch motoru), `tests/` |
-| **Arman** | Frontend, QR ekranı, maliyet modeli ve dokümantasyon | `frontend/index.html`, `frontend/qr.html`, maliyet sayfası, bu doküman |
+| **Bekteiit** | Proje lideri; backend çekirdeği, veritabanı (PostgreSQL + MS SQL), kimlik doğrulama, doküman | `database.py`, `models.py`, `schemas.py`, `routers/auth.py`, MS SQL testi, `PROJE_DOKUMANI.md` |
+| **Hasan** | Rota ve dispatch servisleri, canlı harita, gerçek saha modu | `services/routing.py`, `services/overpass.py`, `routers/operations.py` (dispatch motoru), `tests/` |
+| **Arman** | Frontend paneli, QR ekranı, maliyet modeli, canlı yayın testi | `frontend/index.html`, `frontend/qr.html`, maliyet sayfası, Render + Supabase testi |
 
-Proje lideri ayrıca Jira'da sprintleri açar, görevleri atar ve her sprint sonunda kısa bir gözden geçirme yapar. Bölüşüm ekip kararına göre güncellenebilir.
+Proje lideri Jira'da sprintleri açar, görevleri atar ve sprint sonunda sprinti kapatır. Görevlerin kime atandığı §4.3'teki tabloda Jira ile birebir aynıdır.
 
 ### 4.2 Süreç
-- **Jira:** 1 haftalık sprintler; Epic → Story → Sub-task. Plan: [`docs/JIRA_SPRINT_PLANI.md`](docs/JIRA_SPRINT_PLANI.md). İçe aktarılabilir liste: [`docs/jira_import.csv`](docs/jira_import.csv).
-- **Git/GitHub:** `main` (sunuma hazır) ← `develop` ← `feature/ECO-xx-kisa-ad` dalları. Her görev bir PR'dır, birleştirmeden önce bir ekip arkadaşı inceler. Commit mesajında Jira anahtarı yer alır (`ECO-12: OSRM table entegrasyonu`). Ayrıntı: [`docs/GIT_AKISI.md`](docs/GIT_AKISI.md).
-- **Kalite:** GitHub Actions her push/PR'da `pytest` çalıştırır.
-- **Sunumlar:** Ara sunumda canlı QR → dispatch akışı ve mimari. Finalde tasarruf modeli, MS SQL üzerinde çalışma ve süreç kanıtları (Jira, PR'lar, yapay zeka kaydı).
+- **Zaman çizelgesi:** Proje konusu dönem içinde hocaya sözlü olarak anlatılıp onaylandı ve teslim tarihi verildi. Geliştirme **11–15 Aralık 2026** arasında, 4 sprintte yapıldı. Ara sunum yapılmadı; teslim tek seferde, **15 Aralık**'tadır.
+- **Jira:** Görevler sprintlere bölündü, her görev bir ekip üyesine atandı ve durumu (Yapılacaklar → Devam Ediyor → İncelemede → Tamam) güncel tutuldu. Ayrıntı §4.3'te.
+- **Git/GitHub:** Ekip tek `main` dalı üzerinde çalıştı. Her değişiklik testler geçtikten sonra commit'lendi ve push edildi. Ayrıntı: [`docs/GIT_AKISI.md`](docs/GIT_AKISI.md).
+- **Kalite:** Push öncesi `pytest` yerelde çalıştırılır; GitHub Actions aynı testleri her push'ta tekrar çalıştırır.
+- **Yayın:** Render, `main`'e her push'ta uygulamayı otomatik yeniden yayınlar.
 
 ### 4.3 Jira Kullanımı (zorunlu araç)
 | Öğe | Değer |
 |---|---|
-| Proje | **EcoRoute**, anahtar **`ECO`**, Scrum panosu |
+| Jira projesi | **EcoRoute** (`bekteiit.atlassian.net`), Scrum panosu, görev anahtarı **`SCRUM`** |
 | Proje lideri / Jira yöneticisi | Bekteiit |
-| Epic'ler | E1 Altyapı, veritabanı ve kimlik doğrulama (Bekteiit) · E2 Rota optimizasyonu ve canlı dispatch (Hasan) · E3 Personel paneli ve QR ekranı (Arman) · E4 İş modeli, doküman ve sunum (Arman + herkes) |
-| Sprintler | 4 sprint × 1 hafta: Temel ve yerel çalışma → Canlı dispatch → Ara sunum → İş modeli ve final |
-| Görevler | 29 görev, her biri sahibi ve story point'iyle. Toplu yükleme dosyası: `docs/jira_import.csv` |
-| İş akışı | To Do → In Progress → In Review (PR açıldı) → Done (PR birleşti, testler yeşil) |
+| Görev sayısı | 21 görev (SCRUM-1 … SCRUM-21; SCRUM-4, SCRUM-2'nin alt görevi) |
+| İş akışı | Yapılacaklar → Devam Ediyor → İncelemede → Tamam |
 
-**Jira ↔ Git bağlantısı:** Her commit mesajı Jira görev anahtarıyla başlar. Böylece Jira'daki görevden ilgili kod değişikliğine ulaşılır. Depodaki örnekler:
+**Sprintler ve görevler**
 
-| Commit | Yapılan iş |
-|---|---|
-| `ECO-3: Veritabanı şifresi güvenli kodlama` | Canlı yayında Supabase bağlantı hatasının çözümü |
-| `ECO-5: Şifre sıfırlama, gerçek saha modu, sensör, kötüye kullanım sınırı` | Bölüm 8 ve 9'daki özellikler, yoldaki kamyon kuralı |
-| `ECO-6: Proje dokümanı güncellendi` | Bu doküman |
+| Sprint | Tarih | Görev | Sorumlu | Durum |
+|---|---|---|---|---|
+| **0 · Altyapı ve Veri Kurulumu** | 11 Ara | SCRUM-1 Proje mimarisi ve GitHub ekip kurulumu | Bekteiit | Tamam |
+| | | SCRUM-2 Bulut veritabanı (Supabase PostgreSQL) modelleri | Bekteiit | Tamam |
+| | | └ SCRUM-4 Konteyner, kamyon ve tesis tablolarının oluşturulması | Bekteiit | Tamam |
+| | | SCRUM-3 Buca OpenStreetMap Overpass API entegrasyonu | Hasan | Tamam |
+| | | SCRUM-5 Buca katı atık boşaltma tesisi tanımlaması | Arman | Tamam |
+| **1 · Güvenlik, QR ve Algoritma** | 11–13 Ara | SCRUM-6 İzmir Belediyesi personel kayıt ve JWT girişi | Bekteiit | Tamam |
+| | | SCRUM-7 Kayıtsız tek dokunuş DOLU QR sayfası | Arman | Tamam |
+| | | SCRUM-8 QR ihbarını 1. sıraya alma ve en yakın araç seçimi | Hasan | Tamam |
+| | | SCRUM-9 Gerçek sokak yol tarifi (OSRM + 2-Opt) | Hasan | Tamam |
+| **2 · Arayüz ve Canlı Harita** | 11–14 Ara | SCRUM-10 Sol ikon menülü 4 sayfalı panel | Arman | Tamam |
+| | | SCRUM-11 Sayfa 1: boş/dolu araç ve 1. sıra konteyner özeti | Arman | Tamam |
+| | | SCRUM-12 Sayfa 2: çizgi film kamyonlu canlı Buca haritası | Hasan | Tamam |
+| **3 · Maliyet, Doküman ve Final** | 11–15 Ara | SCRUM-14 Sayfa 3–4: güncel maliyet (87,20 TL/L) ve QR ekranı | Arman | Tamam |
+| | | SCRUM-17 Canlı yayında veritabanı şifresi hatasının düzeltilmesi | Bekteiit | Tamam |
+| | | SCRUM-18 Yoldaki boş kapasiteli kamyonun yeni ihbarı alması | Hasan | Tamam |
+| | | SCRUM-19 Şifremi unuttum, geçici şifre ve şifre değiştirme | Bekteiit | Tamam |
+| | | SCRUM-20 Gerçek saha modu, doluluk sensörü ve sahte ihbar sınırı | Hasan | Tamam |
+| | | SCRUM-21 MS SQL Server uyumluluk testi | Bekteiit | Tamam |
+| | | SCRUM-15 Final PROJE_DOKUMANI.md ve prompt kanıt dosyası | Bekteiit | Devam ediyor |
+| | | SCRUM-16 Render + Supabase canlı test ve final sunumu | Arman | Devam ediyor |
+| | | SCRUM-13 Final demo senaryosu ve teslim provası | Bekteiit | Yapılacak (15 Ara) |
 
-> Jira panosunun ekran görüntüsü (sprintler ve görevler) görevler yüklendikten sonra `docs/img/jira_pano.png` olarak eklenecektir.
+İş yükü: Bekteiit 9, Hasan 6, Arman 6 görev. Dört sprintten ilk üçü kapatılmıştır; son sprint teslim günü (15 Aralık) kapanacaktır.
+
+**Jira ↔ Git eşleşmesi:** İlk commit'lerde Jira anahtarı yerine kendi kısaltmamız `ECO-` kullanıldı. Hangi commit'in hangi Jira görevine ait olduğu aşağıdadır; bundan sonraki commit'ler doğrudan `SCRUM-xx` ile başlar.
+
+| Commit | Tarih | Jira görevleri |
+|---|---|---|
+| `ECO-1: EcoRoute ilk sürüm` | 11 Ara | SCRUM-1 … SCRUM-12, SCRUM-14 (ilk sürümler) |
+| `ECO-3: Veritabanı şifresi güvenli kodlama` | 11 Ara | SCRUM-17 |
+| `ECO-5: Şifre sıfırlama, gerçek saha modu, sensör, kötüye kullanım sınırı` | 13 Ara | SCRUM-18, SCRUM-19, SCRUM-20 (+ SCRUM-21 için MS SQL ayarı) |
+| `ECO-6: Proje dokümanı …` | 13 Ara | SCRUM-15 |
 
 ---
 
@@ -227,7 +253,7 @@ Tüm değerler uygulamadaki **Sayfa 3 — Maliyet** ekranında değiştirilebili
 **Notlar**
 - Ders/demo aşamasında gider **0 TL**'dir: Render Free, Supabase/Neon Free ve herkese açık OSRM/Overpass sunucuları kullanılır. Render'ın ücretsiz web servisi 15 dakika boşta kalınca uyur. Supabase'in ücretsiz projesi 1 hafta işlem görmezse duraklatılır. Sunumdan önce servisi bir kez açın.
 - Herkese açık OSRM ve Overpass sunucuları yoğun ve ticari kullanım için uygun değildir. Bu nedenle üretimde kendi OSRM sunucusu gider kalemine eklenmiştir.
-- Geliştirme saat ücreti ve saat sayısı varsayımdır. Jira'daki gerçek kayıtlarla güncellenmelidir.
+- Geliştirme saat ücreti ve saat sayısı varsayımdır (ticari ürün olarak tam geliştirme süresi tahmini).
 
 ### 5.2 Belediyeye Sağlanan Tasarruf (değer önerisi)
 **Yöntem:** Pilotta 18 konteyner ve 1 tesis üzerinde iki tur karşılaştırılır:
@@ -366,7 +392,8 @@ Zorunlu bölümler (hocanın şartları):
 3. Geliştirmede kullanılan MCP sunucuları ve Skill'ler: araç, türü ve amacı tablo hâlinde;
    ayrıntılı kayıt docs/AI_KULLANIM_KAYDI.md dosyasında.
 4. Görev dağılımı ve süreç yönetimi: ekip Bekteiit (lider), Hasan, Arman. Jira zorunlu;
-   epic'ler, sprintler, görev sayısı, iş akışı ve Jira–Git commit bağlantısını yaz.
+   gerçek Jira panosundaki sprintleri, görevleri, sorumluları, durumları ve
+   Jira–Git commit eşleşmesini yaz.
 5. Maliyet hesabı ve kazanç modeli: gerçek fiyatlarla (Render, Supabase, motorin 87,20 TL/L,
    Buca'nın 25 aracı) gider tablosu, belediyeye yakıt/CO₂ tasarrufu ve B2G SaaS gelir modeli.
    Varsayımları ve kaynakları açıkça belirt.
