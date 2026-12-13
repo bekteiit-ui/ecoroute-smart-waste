@@ -218,7 +218,7 @@ Proje lideri Jira'da sprintleri açar, görevleri atar ve sprint sonunda sprinti
 | | | SCRUM-19 Şifremi unuttum, geçici şifre ve şifre değiştirme | Bekteiit | Tamam |
 | | | SCRUM-20 Gerçek saha modu, doluluk sensörü ve sahte ihbar sınırı | Hasan | Tamam |
 | | | SCRUM-21 MS SQL Server uyumluluk testi | Bekteiit | Tamam |
-| | | SCRUM-15 Final PROJE_DOKUMANI.md ve prompt kanıt dosyası | Bekteiit | Devam ediyor |
+| | | SCRUM-15 Final PROJE_DOKUMANI.md ve prompt kanıt dosyası | Bekteiit | Tamam |
 | | | SCRUM-16 Render + Supabase canlı test ve final sunumu | Arman | Devam ediyor |
 | | | SCRUM-13 Final demo senaryosu ve teslim provası | Bekteiit | Yapılacak (15 Ara) |
 
